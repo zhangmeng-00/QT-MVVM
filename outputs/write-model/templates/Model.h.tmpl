@@ -1,0 +1,20 @@
+#pragma once
+#include "BaseModel.h"
+
+class ${ModelName} : public BaseModel {
+    Q_OBJECT
+public:
+    explicit ${ModelName}(QObject* parent = nullptr);
+
+    // IModel interface
+    QString modelName() const override { return "${ModelName}"; }
+    void initialize() override;
+    void shutdown() override;
+
+protected:
+    void SetupSubscriptions() override;
+    void ObserveData(const QString& tag, const QVariant& value) override;
+
+private:
+    // 业务成员变量
+};
