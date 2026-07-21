@@ -1,4 +1,37 @@
-# TODO
+﻿# TODO
+
+## 当前任务（修复 SinewaveDemo 点击启动后波形图无显示）
+- [x] 明确可验证目标：点击“启动”后 `SinewaveDemo` 的 chart 能接收到并显示至少一批 sine/point 数据
+- [x] 复核 `SineView`、`SineViewModel`、`SineModel`、`main.cpp` 与 Mediator 连接顺序，定位数据链路断点
+- [x] 构造最小可自动验证场景，覆盖启动命令后 ViewModel 是否收到点数据并发出 `pointsChanged`
+- [x] 根据根因做最小修复，保持 View 不包含业务计算、Model 不包含 UI 逻辑
+- [x] 重新构建并运行相关验证，确认 Demo 数据链路闭环
+- [x] 在评审部分记录根因、修改范围、验证证据与剩余风险
+
+## 评审（修复 SinewaveDemo 点击启动后波形图无显示）
+- 根因：`AppContext::AddComponent()` 连接 `Observe` 后实际触发的是 `SetupSubscriptions()`，但 `SineModel` 原先只在 `initialize()` 中连接 `QTimer::timeout`；Demo 没调用 `initialize()`，所以点击启动后只发布状态，不会进入 `onTimerTick()` 发布 `sine/point`。
+- 修改范围：`SineModel` 将定时器初始化纳入 `SetupSubscriptions()` 路径，并改为在模型所属线程中创建 `QTimer` 指针，避免独立线程 Model 跨线程启动定时器；新增 `SinewaveDemoTests` 覆盖启动命令后发布点数据。
+- 验证证据：
+  - 红灯：`SinewaveDemoTests` 初始失败，日志显示 `[INFO][SineModel] Signal generation started`，但未观察到 `sine/point`。
+  - 绿灯：`ctest --test-dir build/vs2019-x86 -C Debug -R "^SinewaveDemoTests$" --output-on-failure` 通过。
+  - Demo 构建：`cmake --build --preset vs2019-x86-debug --target SinewaveDemo` 通过，生成 `build/vs2019-x86/demo/sinewave/Debug/SinewaveDemo.exe`。
+  - 完整测试：构建全部测试目标后运行 `ctest --test-dir build/vs2019-x86 -C Debug --output-on-failure`，`SinewaveDemoTests`、`ModbusModuleTests`、`MediatorBenchmark` 通过，`TopicPolicyTests` 的 sticky replay 用例失败。
+- 剩余风险：未自动化 GUI 截图验证；完整 CTest 仍有一个与本次 Demo 定时器修复无直接关系的 `TopicPolicyTests::stickySubscriberReplaysValuePublishedBeforeSubscription` 失败，当前工作区的 `core/mediator/Mediator.cpp` 已存在未提交差异。
+
+## 当前任务（修复 SinewaveDemo ViewModel protected 调用构建失败）
+- [x] 明确可验证目标：`SinewaveDemo` Debug 构建不再因为 `SineViewModel::onClicked/onValueChanged*` protected 访问失败而中断
+- [x] 复现构建失败，确认错误来自 `SineView.cpp` 直接访问 `SineViewModel` 的 protected override
+- [x] 采用最小改动修复 View 到 ViewModel 的输入入口调用，不扩大派生类 override 可见性
+- [x] 重新构建 `SinewaveDemo` Debug 目标验证修复
+- [x] 在评审部分记录根因、修改范围、验证证据与剩余风险
+
+## 评审（修复 SinewaveDemo ViewModel protected 调用构建失败）
+- 根因：`BaseViewModel` 将 View 输入事件定义为 public `Q_INVOKABLE`，但 `SineViewModel` 的 override 位于 protected 区域；`SineView` 以 `SineViewModel*` 静态类型直接调用时触发 C++ 访问控制错误。
+- 修改范围：仅调整 `demo/sinewave/SineView.cpp` 中 7 个控件事件转发点，改为通过 `BaseViewModel` public 输入入口调用，仍由虚分派执行 `SineViewModel` 的具体处理逻辑。
+- 验证证据：
+  - 失败复现：`cmake --build --preset vs2019-x86-debug --target SinewaveDemo -- /p:UserRootDir="$PWD\.cache\msbuild-userroot\"` 报 C2248 protected 成员访问错误。
+  - 修复验证：同一构建命令通过，生成 `build/vs2019-x86/demo/sinewave/Debug/SinewaveDemo.exe`。
+- 剩余风险：本次只验证了 Demo 编译链路；未运行 GUI 人工交互流程。
 
 ## 当前任务
 - [x] 检查仓库中是否已有 `AGENTS.md`、`docs/todo.md`、`docs/常见问题.md`
@@ -206,6 +239,252 @@
   - 测试构建与完整 CTest 已通过。
   - 沙箱内主程序构建失败点仍是 CMake autogen 派生 `moc.exe/uic.exe` 被阻止。
   - 本机 VSCode 构建成功后，当前没有暴露后续真实编译/链接错误。
+## 当前任务（创建框架 MVVM 编写技能）
+- [x] 回顾 `docs/常见问题.md`、已有 Model skill 与框架 README，确认本次是多步骤且涉及架构约束的技能创建任务
+- [x] 明确可验证目标：沉淀 View、Model、ViewModel 编写规范，并覆盖更有条理的程序启动方式
+- [x] 确认技能范围与安装位置，避免把单一 Model skill 与完整 MVVM 流程 skill 混在一起
+- [x] 记录用户补充约束：从零设置程序或复杂需求必须先走 Superpowers 规格与计划流程
+- [x] 记录用户补充约束：使用启动器单独启动 Model，View 由 Main/父 View 嵌套启动，View 内部创建 ViewModel
+- [x] 记录用户补充约束：Model 可按业务需要启动其他 Model，并把显式启动参数传给被启动方
+- [x] 在 `docs/superpowers/specs/` 编写详细规格，明确触发场景、分层边界、模板内容与验证方式
+- [x] 用户确认规格后初始化并编写技能目录
+- [x] 验证 `SKILL.md` frontmatter、触发描述、中文规则、模板与自查清单
+- [x] 在 `docs/todo.md` 记录评审结果与验证证据
+
+## 评审（创建框架 MVVM 编写技能）
+- 已新增规格文档：`docs/superpowers/specs/2026-06-09-write-mvvm-app-skill-design.md`。
+- 已创建全局技能目录：`C:\Users\89233\.codex\skills\write-mvvm-app`。
+- 已写入 `SKILL.md`，规则覆盖：
+  - 从零设置程序或复杂需求必须先走 Superpowers 规格与计划。
+  - Model、ViewModel、View 的职责边界。
+  - `main.cpp` 只做应用壳。
+  - `ModelBootstrapper` 通过 `AppContext` 集中启动顶层 Model。
+  - View 由 `main.cpp` 或父 View 嵌套启动，View 内部创建并注册 ViewModel。
+  - Model 可按业务需要启动其他 Model，并传递显式、最小、可测试的启动参数。
+- 已新增模板参考：`C:\Users\89233\.codex\skills\write-mvvm-app\references\mvvm-templates.md`。
+- 已修正 `agents/openai.yaml` 编码并写入英文 UI 元数据，避免本地编码导致乱码。
+- 验证证据：
+  - `quick_validate.py` 已尝试运行，但当前 Python 环境缺少 `yaml` 模块，失败原因为 `ModuleNotFoundError: No module named 'yaml'`。
+  - 已执行等价格式检查，结果为 `all_passed=True`。
+  - 等价检查覆盖：frontmatter 仅 `name/description`、skill 名称格式、无 TODO 占位、模板引用存在、`agents/openai.yaml` 存在且 default prompt 显式包含 `$write-mvvm-app`、自查清单存在、Model 嵌套启动规则存在、View 创建并注册 ViewModel 规则存在。
+
+## 当前任务（补充 MVVM skill 自定义数据元对象规则）
+- [x] 明确可验证目标：`write-mvvm-app` 必须提醒自定义数据类型 Publish 到 Mediator 前注册到 Qt 元对象系统
+- [x] 更新 `docs/常见问题.md`，记录用户修正规则
+- [x] 更新 `write-mvvm-app/SKILL.md` 与模板参考
+- [x] 更新规格文档，补充自定义类型发布约束
+- [x] 重新验证 skill 结构与关键规则
+
+## 评审（补充 MVVM skill 自定义数据元对象规则）
+- 已补充自定义数据类型发布规则：
+  - 自定义类型通过 `QVariant::fromValue()` 发布到 Mediator 前必须 `Q_DECLARE_METATYPE(TypeName)`。
+  - 在第一次 `Subscribe()`、`Publish()` 或跨线程 queued delivery 前调用 `qRegisterMetaType<TypeName>("TypeName")`。
+  - `Subscribe()` 默认值类型必须与 `Publish()` 实际类型一致，尤其自定义类型要使用 `QVariant::fromValue(TypeName{})`。
+- 已在模板中新增 `CustomTypes.h` 和 `RegisterCustomMetaTypes()` 示例。
+- 验证证据：
+  - `quick_validate.py` 仍因当前 Python 环境缺少 `yaml` 模块失败：`ModuleNotFoundError: No module named 'yaml'`。
+  - 已执行等价格式检查，结果为 `all_passed=True`，覆盖 frontmatter、skill 名称、无 TODO、OpenAI 元数据、自定义类型规则、订阅/发布类型一致性检查、自定义类型模板和核心 MVVM 规则。
+
+## 当前任务（补充 MVVM skill View 样式表接口规则）
+- [x] 明确可验证目标：`write-mvvm-app` 生成 View 时必须预留 Qt 样式表接口，允许外部配置样式表
+- [x] 更新 `docs/常见问题.md`，记录用户修正规则
+- [x] 更新 `write-mvvm-app/SKILL.md` 与模板参考
+- [x] 更新规格文档，补充 View 样式表接口约束
+- [x] 重新验证 skill 结构与关键规则
+
+## 评审（补充 MVVM skill View 样式表接口规则）
+- 已补充 View 样式表接口规则：
+  - View 应暴露 `setStyleSheetPath()`、`setCustomStyleSheet()` 或等价接口。
+  - 默认样式可以作为 fallback，但外部或父 View 必须能覆盖。
+  - 样式表加载逻辑与业务逻辑、绑定逻辑、Model/ViewModel 分离。
+  - 空路径、文件读取失败或空样式字符串不能导致崩溃。
+- 已在模板中新增 `View.h` 样式接口声明和 `View.cpp` 的 `setupDefaultStyle()`、`setStyleSheetPath()`、`setCustomStyleSheet()` 示例。
+- 验证证据：
+  - `quick_validate.py` 仍因当前 Python 环境缺少 `yaml` 模块失败：`ModuleNotFoundError: No module named 'yaml'`。
+  - 已执行等价格式检查，结果为 `all_passed=True`，覆盖 frontmatter、skill 名称、无 TODO、OpenAI 元数据、自定义类型规则、自定义类型模板、View 样式表规则、View 样式表模板和核心 MVVM 规则。
+
+## 当前任务（重构 MVVM skill 为总纲与专项 skill）
+- [x] 记录用户修正：单个 `write-mvvm-app` 承载所有规则不合理，应拆成框架整体设计与 View/ViewModel/Model 等专项 skill
+- [x] 更新 `docs/常见问题.md`，沉淀 skill 拆分规则
+- [x] 确认拆分方案、skill 名称和职责边界
+- [x] 根据用户建议细化拆分：Policy 独立为专项 skill，Tag/自定义类型/元对象注册独立为专项 skill
+- [x] 记录用户补充约束：Policy skill 不仅选择现有策略，也能按需求设计新增 `ISubscriptionPolicy`，例如中值滤波或均值滤波
+- [x] 更新规格文档，明确总纲 skill 与专项 skill 的调用关系
+- [x] 确认下一步先设计 7 个子 skill 的详细规格，再创建实际 skill 文件
+- [x] 编写子 skill 详细规格表，覆盖触发描述、输入输出、职责边界和自查清单
+- [x] 设计框架模板打包方式：将当前框架作为 skill assets，支持复制并创建新项目
+- [x] 根据用户确认将 `create-mvvm-project` 作为第 8 个 skill 纳入规格
+- [x] 用户确认后再重构现有 `write-mvvm-app` 并创建专项 skill
+- [x] 验证所有 skill 的 frontmatter、触发描述、引用关系和关键规则
+
+## 评审（重构 MVVM skill 为总纲与专项 skill）
+- 已创建 8 个全局 skills：
+  - `create-mvvm-project`
+  - `design-mvvm-framework`
+  - `design-mediator-message`
+  - `design-mediator-policy`
+  - `write-app-bootstrapper`
+  - `write-model`
+  - `write-viewmodel`
+  - `write-view`
+- 已移除旧的宽泛 `write-mvvm-app`，避免它和新总纲/专项 skill 抢触发。
+- 已为 `create-mvvm-project` 新增：
+  - `assets/framework-template/` 框架模板资产。
+  - `scripts/create_project.py` 新项目创建脚本。
+  - 可选 `--include-demo`、`--include-tests`、`--include-modbus`。
+- 验证证据：
+  - `quick_validate.py` 仍因当前 Python 环境缺少 `yaml` 模块失败：`ModuleNotFoundError: No module named 'yaml'`。
+  - 已执行等价格式检查，结果为 `all_passed=True`，覆盖 8 个 skill 的 frontmatter、名称格式、OpenAI 元数据、无 TODO、自查清单、模板资产、脚本存在性，以及旧 `write-mvvm-app` 已移除。
+  - 已运行 `create_project.py --name SkillSmokeProject --target <TEMP> --include-tests` 烟测：
+    - 生成目标目录成功。
+    - 根 `CMakeLists.txt` 中 `project(SkillSmokeProject LANGUAGES CXX)` 替换成功。
+    - 未包含 demo 时 `add_subdirectory(demo)` 已移除。
+    - 未包含 modbus 时 `MediatorModbus` 和 `model/modbus` 引用已移除。
+    - 包含 tests 时 `tests/` 存在且 `add_subdirectory(tests)` 保留。
+
+## 当前任务（细化 write-model/write-viewmodel/write-view 设计）
+- [x] 确认需要进一步细化三个代码生成 skill，避免落代码时串层或模板不完整
+- [x] 编写详细规格文档，覆盖输入契约、输出结构、模板结构、禁止事项和自查清单
+- [x] 记录用户修正：Model 的 `RegisterHandlers()` 不应写大段 lambda，推荐 `tag -> 私有函数` 映射
+- [x] 用户确认后更新实际 `write-model`、`write-viewmodel`、`write-view` 的 `SKILL.md`
+- [x] 验证三个 skill 的 frontmatter、触发描述、关键规则和自查清单
+
+## 评审（细化 write-model/write-viewmodel/write-view 设计）
+- 已更新 `write-model`：
+  - 保留 `BaseModel`、`ObserveData()` 一行入队、handler 日志等核心规则。
+  - 新增 `RegisterHandlers()` 只做 `tag -> 私有函数` 映射，lambda 只转发，业务放入私有 handler。
+- 已更新 `write-viewmodel`：
+  - 补充 ViewModel 类型、输入契约、`Q_PROPERTY`、状态更新、用户事件、订阅 handler 和推荐模板。
+- 已更新 `write-view`：
+  - 补充 View 类型、输入契约、构造流程、Binding、事件转发、样式表接口、UI-only 逻辑和推荐模板。
+- 验证证据：
+  - `quick_validate.py` 仍因当前 Python 环境缺少 `yaml` 模块失败：`ModuleNotFoundError: No module named 'yaml'`。
+  - 已执行等价格式检查，结果为 `all_passed=True`，覆盖三个 skill 的 frontmatter、无 TODO、自查清单和关键规则。
+
+## 当前任务（设计 View 样式表专项 skill）
+- [x] 明确需求：新增一个专门为 Qt View 编写/优化 QSS 样式表的 skill
+- [x] 确认触发方式：用户可提供图片参考，也可要求调用其他 UI/UX skill 优化现有 UI
+- [x] 确认 skill 名称、职责边界、输入输出和调用关系
+- [x] 用户确认后创建实际 skill 并验证
+
+## 评审（设计 View 样式表专项 skill）
+- 已新增全局 skill：`C:\Users\89233\.codex\skills\write-view-style`。
+- 职责边界：只负责 Qt QWidget/View 的 QSS 样式表，不创建 View 控件结构，不创建 ViewModel/Model，不用样式表表达业务状态。
+- 已更新规格文档：
+  - `docs/superpowers/specs/2026-06-09-mvvm-skill-split-design.md`
+  - `docs/superpowers/specs/2026-06-09-mvvm-subskills-detail-design.md`
+- 验证方式：
+  - 检查 `SKILL.md` frontmatter、触发描述、输入输出、不负责、自查清单、QSS 示例和 View 调用示例。
+  - 检查 `agents/openai.yaml` 存在且 default prompt 显式包含 `$write-view-style`。
+  - 本轮未在当前可见路径找到 `quick_validate.py`，已用等价结构检查替代。
+
+## 当前任务（打包 MVVM 系列 skills）
+- [x] 明确可验证目标：输出一个同时适配 Codex 与 Claude Code 的 MVVM skills 分发包，并包含安装说明、清单和压缩包
+- [x] 核对 9 个 MVVM 核心 skills 以及附带 skills 的源目录、`SKILL.md`、`agents/openai.yaml`、脚本和模板资产是否齐全
+- [x] 设计包结构：保留通用 skill 目录，增加 Codex/Claude Code 安装入口，并区分核心 skills 与附带 skills
+- [x] 用户确认打包方案后复制文件到发布目录，生成清单、安装说明和压缩包
+- [x] 验证压缩包内容、frontmatter、关键资源、安装脚本和文档引用
+- [x] 在评审部分记录输出路径、验证证据和剩余注意事项
+
+## 评审（打包 MVVM 系列 skills）
+- 输出目录：`dist/mvvm-skills-pack`。
+- 压缩包：`dist/mvvm-skills-pack.zip`。
+- 核心 skills：`create-mvvm-project`、`design-mvvm-framework`、`design-mediator-message`、`design-mediator-policy`、`write-app-bootstrapper`、`write-model`、`write-viewmodel`、`write-view`、`write-view-style`。
+- 附带 skills：`ui-ux-pro-max`、`taste-skill`（其 skill 名称为 `design-taste-frontend`）。
+- 安装入口：
+  - Codex：`dist/mvvm-skills-pack/install/codex/install.ps1`
+  - Claude Code：`dist/mvvm-skills-pack/install/claude-code/install.ps1`
+- 验证证据：
+  - 包结构检查通过：11 个 skill 的 `SKILL.md` 存在，核心 skill frontmatter 仅包含 `name` 与 `description`。
+  - 关键资源检查通过：`create_project.py` 与 `assets/framework-template/CMakeLists.txt` 存在。
+  - 压缩包检查通过：包含 README、MANIFEST、核心 skills、附带 skills、框架模板和安装脚本，且未包含 `.git/`。
+  - 临时安装检查通过：Codex 安装脚本复制 11 个目录，Claude Code `-CoreOnly` 安装脚本复制 9 个目录。
+- 剩余注意事项：Superpowers 未内置进包，应在目标环境单独安装；README 已说明推荐先安装 Superpowers。
+
+## 当前任务（设计现有项目 MVVM 重构 skill）
+- [x] 明确需求：新增一个用于阅读现有项目并重构为 MediatorCore MVVM 架构的 skill
+- [x] 明确边界：目标是现有项目重构，不是从零创建新项目
+- [x] 设计 skill 名称、触发场景、输入输出、迁移阶段和风险检查
+- [x] 用户确认后创建实际 skill 并纳入 MVVM skills 包
+- [x] 验证新 skill 的 frontmatter、工作流、检查清单和与现有 MVVM skills 的调用关系
+
+## 评审（设计现有项目 MVVM 重构 skill）
+- 已新增全局 skill：`C:\Users\89233\.codex\skills\refactor-to-mvvm-project`。
+- 角色定位：作为已有项目重构入口，与从零创建入口 `create-mvvm-project` 并列。
+- 工作流边界：先审计现有项目，再设计目标 MVVM 架构和迁移切片，禁止一次性大爆炸式重写。
+- 已更新规格文档：
+  - `docs/superpowers/specs/2026-06-09-mvvm-skill-split-design.md`
+  - `docs/superpowers/specs/2026-06-09-mvvm-subskills-detail-design.md`
+- 已更新打包目录：`dist/mvvm-skills-pack`，将核心 skills 从 9 个扩展为 10 个。
+- 验证证据：
+  - `quick_validate.py` 仍因当前 Python 环境缺少 `yaml` 模块失败：`ModuleNotFoundError: No module named 'yaml'`。
+  - 等价结构检查通过：frontmatter 仅包含 `name/description`，无 TODO，占位流程、专项 skill 调用、自查清单和 `agents/openai.yaml` 均满足要求。
+  - 压缩包已重新生成：`dist/mvvm-skills-pack.zip`，包含 10 个核心 skills、2 个附带 skills 和框架模板。
+  - 临时安装检查通过：Codex 安装脚本复制 12 个目录，Claude Code `-CoreOnly` 安装脚本复制 10 个目录，均包含 `refactor-to-mvvm-project`。
+
+## 当前任务（将大型程序约束纳入 MVVM skills 包）
+- [x] 明确需求：不创建当前项目私有 skills，而是把大型程序约束纳入 MVVM skills 分发包
+- [x] 明确设计方向：新增 `skills/governance/` 作为约束与编排层，调用现有 MVVM/Superpowers skills
+- [x] 在包内创建 governance skills：设计、计划、MVVM 契约、消息契约、实现、验证、评审、复盘
+- [x] 更新 Codex/Claude Code 安装脚本，让默认安装包含 governance skills
+- [x] 更新 README、MANIFEST 和压缩包
+- [x] 验证 governance skills 的 frontmatter、引用关系、无 TODO 占位、安装脚本和 zip 内容
+- [x] 在评审部分记录输出路径、验证证据和使用方式
+
+## 评审（将大型程序约束纳入 MVVM skills 包）
+- 已在 `dist/mvvm-skills-pack/skills/governance/` 新增 8 个约束/编排 skills：
+  - `project-design`
+  - `project-planning`
+  - `project-mvvm-contract`
+  - `project-message-design`
+  - `project-implementation`
+  - `project-verification`
+  - `project-review`
+  - `project-retrospective`
+- 已更新安装脚本：
+  - 默认安装 core + governance + companions，共 20 个 skills。
+  - `-CoreOnly` 只安装 10 个核心 MVVM skills。
+  - `-NoCompanions` 安装 core + governance，共 18 个 skills。
+  - `-NoGovernance` 安装 core + companions。
+- 已更新 `README.md` 与 `MANIFEST.md`，说明 governance 是大型程序 AI 约束层，不替代核心 MVVM skills。
+- 已重新生成压缩包：`dist/mvvm-skills-pack.zip`。
+- 验证证据：
+  - core 10 个 skills 与 governance 8 个 skills 的 `SKILL.md` 均存在，frontmatter 合规，无 TODO 占位。
+  - companions 2 个 skills 结构存在；`taste-skill` 内部有原始示例 TODO 文案，属于附带 skill 自带内容，未作为本次包未完成项处理。
+  - zip 包包含 core、governance、companions、README、MANIFEST 和安装脚本，共 142 个条目。
+  - Codex 默认临时安装得到 20 个目录。
+  - Claude Code `-CoreOnly` 临时安装得到 10 个目录。
+  - Codex `-NoCompanions` 临时安装得到 18 个目录。
+
+## 当前任务（更新 write-viewmodel handler 映射规范）
+- [x] 明确可验证目标：`write-viewmodel` 必须按 `write-model` 风格要求 `SetupSubscriptions()` 只保留 `Subscribe(...)` 和 `RegisterHandlers({...})`
+- [x] 核对现有 `write-model` 与 `write-viewmodel` 规范差异
+- [x] 更新全局 `write-viewmodel` skill，明确 `RegisterHandlers({...})` 只做 `tag -> 私有函数` 映射，lambda 只转发
+- [x] 同步更新 MVVM skills 包内的 `write-viewmodel` 和相关规格文档
+- [x] 记录用户纠正到 `docs/常见问题.md`
+- [x] 重新生成 MVVM skills 包压缩包
+- [x] 验证 frontmatter、关键规则、编码、压缩包内容和安装脚本
+- [x] 在评审部分记录修改范围、验证证据和剩余风险
+
+## 评审（更新 write-viewmodel handler 映射规范）
+- 修改范围：
+  - 全局 skill：`C:\Users\89233\.codex\skills\write-viewmodel\SKILL.md`
+  - MVVM 包内 skill：`dist/mvvm-skills-pack/skills/core/write-viewmodel/SKILL.md`
+  - 规格文档：`docs/superpowers/specs/2026-06-09-mvvm-code-skills-detail-design.md`、`docs/superpowers/specs/2026-06-09-mvvm-subskills-detail-design.md`、`docs/superpowers/specs/2026-06-09-mvvm-skill-split-design.md`
+  - 经验记录：`docs/常见问题.md`
+  - 压缩包：`dist/mvvm-skills-pack.zip`
+- 主要修改：
+  - `SetupSubscriptions()` 明确只做 `Subscribe(...)` 和 `RegisterHandlers({...})`。
+  - `RegisterHandlers({...})` 只保留 `tag -> 私有成员函数` 映射。
+  - lambda 只转发，不写业务逻辑、状态转换或分支判断。
+  - 私有 handler 第一行必须 `LOG_DEBUG`。
+- 验证证据：
+  - `quick_validate.py` 仍因当前 Python 环境缺少 `yaml` 模块失败：`ModuleNotFoundError: No module named 'yaml'`。
+  - 等价结构检查通过：全局和包内 `write-viewmodel` frontmatter 合规，关键规则存在，自查清单已扩展。
+  - 编码检查通过：本次含中文的修改文件均为严格 UTF-8、带 BOM，未发现约定的可疑乱码标记。
+  - zip 检查通过：`dist/mvvm-skills-pack.zip` 包含更新后的 `write-viewmodel/SKILL.md`，共 142 个条目。
+  - 安装检查通过：Claude Code `-CoreOnly` 临时安装得到 10 个目录，安装后的 `write-viewmodel` 包含 `RegisterHandlers`、`lambda` 和 `LOG_DEBUG` 规则。
+- 剩余注意事项：临时安装目录清理命令被本地安全策略拦截，目录位于 `%TEMP%`，不影响分发包内容。
 ## 当前任务（创建淘宝童装详情页技能）
 - [x] 明确目标：创建可被 Codex 自动发现的 `taobao-kidswear-detail-page` 技能，内容覆盖淘宝/拼多多童装详情页生成包
 - [x] 初始化技能目录到 `C:\Users\89233\.codex\skills`
@@ -242,3 +521,75 @@
 - [x] 将经验写入 `docs/常见问题.md`，避免后续继续把状态机设计成普通工具箱
 - [ ] 重新设计 API，使派生类主要声明“状态 -> 事件 -> handler”表
 - [ ] 获得用户确认后，重写 `docs/superpowers/specs/2026-05-18-base-observe-state-machine-design.md`
+
+## 当前任务（修复 SinewaveDemo ViewModel protected 调用构建失败）
+- [x] 明确可验证目标：`SinewaveDemo` Debug 构建不再因 `SineViewModel::onClicked/onValueChanged*` protected 访问失败而中断
+- [x] 复核错误信息、`SineView.cpp`、`SineViewModel.h` 与 `BaseViewModel.h`，定位访问控制根因
+- [x] 先复现 `SinewaveDemo` 构建失败，确认红灯来自 protected 成员访问
+- [x] 采用最小改动修复 View 到 ViewModel 的公共输入入口调用，不扩大派生类 override 可见性
+- [x] 重新构建 `SinewaveDemo` Debug 目标验证修复
+- [x] 在评审部分记录根因、修改范围、验证证据与剩余风险
+
+## 当前任务（生成 OpenCode skills 安装包）
+- [x] 明确可验证目标：在现有 MVVM skills 包中新增 OpenCode 安装支持，并重新生成可分发压缩包
+- [x] 查证 OpenCode 官方 skills 目录规范，确认支持 `.opencode/skills` 与全局 `~/.config/opencode/skills`
+- [x] 新增 `install/opencode/install.ps1`，复用 core、governance、companions 分组安装逻辑
+- [x] 更新 `dist/mvvm-skills-pack/README.md` 与 `MANIFEST.md`，说明 OpenCode 安装方式
+- [x] 重新生成 `dist/mvvm-skills-pack.zip`
+- [x] 验证 OpenCode 默认、`-CoreOnly`、`-NoCompanions` 安装结果和 zip 内容
+- [x] 检查本次修改文本文件编码与可疑乱码
+- [x] 在评审部分记录输出路径、验证证据和剩余风险
+
+## 评审（生成 OpenCode skills 安装包）
+- 修改范围：
+  - 新增 OpenCode 安装器：`dist/mvvm-skills-pack/install/opencode/install.ps1`
+  - 更新包说明：`dist/mvvm-skills-pack/README.md`、`dist/mvvm-skills-pack/MANIFEST.md`
+  - 重新生成压缩包：`dist/mvvm-skills-pack.zip`
+  - 更新计划与评审记录：`docs/todo.md`
+- 主要结果：
+  - OpenCode 默认安装目标为 `%USERPROFILE%\.config\opencode\skills`，如果设置了 `XDG_CONFIG_HOME` 则使用 `$XDG_CONFIG_HOME\opencode\skills`。
+  - 支持项目安装到 `.opencode\skills`，通过 `-Destination` 显式指定。
+  - 安装参数与 Codex/Claude Code 保持一致：默认安装 20 个 skills，`-CoreOnly` 安装 10 个核心 skills，`-NoCompanions` 安装 18 个 skills。
+- 验证证据：
+  - OpenCode 安装器临时验证通过：默认安装 20 个目录，`-CoreOnly` 安装 10 个目录，`-NoCompanions` 安装 18 个目录。
+  - zip 检查通过：`dist/mvvm-skills-pack.zip` 包含 `install/opencode/install.ps1`，共 143 个条目，包含 core 10 个、governance 8 个、companions 2 个 `SKILL.md`。
+  - 编码检查通过：本次修改的 4 个文本文件均可严格 UTF-8 解码、带 BOM，未发现约定的可疑乱码标记。
+- 剩余风险：
+  - 本次验证了安装脚本和包结构，没有实际启动 OpenCode 客户端读取 skills；目录规范已按 OpenCode 官方文档适配。
+
+## 当前任务（发布前审查 MVVM skills 包并整理 GitHub README）
+- [x] 明确可验证目标：审查 `dist/mvvm-skills-pack` 内全部 skills，找出发布到 GitHub 前不合理或需调整的问题
+- [x] 自动扫描 skill frontmatter、目录结构、TODO/占位内容、路径引用、编码和包内容
+- [x] 人工复核核心、governance、companion skills 的触发边界、职责拆分、跨工具兼容和发布风险
+- [x] 根据审查结果做必要的最小修改，避免无关重写
+- [x] 将包内 README 整理为适合 GitHub 发布的项目首页
+- [x] 重新生成 zip，并验证安装脚本、zip 内容与编码
+- [x] 在评审部分记录问题清单、修改范围、验证证据和剩余建议
+
+## 评审（发布前审查 MVVM skills 包并整理 GitHub README）
+- 发现的问题：
+  - 多个 core/governance `SKILL.md` 存在中文乱码，属于 GitHub 发布阻塞项。
+  - `skills/companions/taste-skill` 文件夹名与 frontmatter 中的 `design-taste-frontend` 不一致，不符合 skill 命名建议。
+  - `ui-ux-pro-max/scripts/__pycache__/` 被打进分发包，属于不应发布的生成缓存。
+  - 原 README 更像本地安装说明，缺少 GitHub 首页需要的定位、结构、推荐流程、架构约束和发布说明。
+  - `create_project.py` 写出包含中文的文本时未保证 UTF-8 BOM，可能让新项目文档继续触发编码规则问题。
+- 已修改：
+  - 重写 core/governance 中受乱码影响的 `SKILL.md`，保持职责拆分并将 description 统一为 `Use when...` 触发格式。
+  - 将 companion 目录 `taste-skill` 重命名为 `design-taste-frontend`。
+  - 删除 `ui-ux-pro-max` 的 Python `__pycache__`。
+  - 重写 `dist/mvvm-skills-pack/README.md` 为 GitHub-ready 首页。
+  - 更新 `MANIFEST.md`，补充 `LICENSE` 和新的 companion 路径。
+  - 将根目录 `LICENSE` 复制到包根目录。
+  - 修改 `create_project.py`，当写出包含中文的文本时使用 UTF-8 BOM。
+  - 重新生成 `dist/mvvm-skills-pack.zip`。
+- 验证证据：
+  - 等价 skill 结构校验通过：20 个 `SKILL.md`，20 个唯一 skill name，文件夹名与 frontmatter name 一致，description 均以 `Use when` 开头。
+  - 官方 `quick_validate.py` 仍因当前 Python 环境缺少 `yaml` 模块失败，未作为通过证据。
+  - `create_project.py --help` 通过。
+  - `create_project.py` 临时创建项目通过，确认项目名替换、未选 demo 不复制、生成 README 带 UTF-8 BOM。
+  - 安装器验证通过：Codex 默认安装 20 个 skills，Claude Code `-CoreOnly` 安装 10 个，OpenCode `-NoCompanions` 安装 18 个。
+  - 编码检查通过：包内 134 个文本文件均可严格 UTF-8 解码；含中文文本文件均带 BOM；未发现约定的可疑乱码标记。
+  - zip 检查通过：`dist/mvvm-skills-pack.zip` 共 141 个条目，包含 20 个 `SKILL.md`、README、MANIFEST、LICENSE、三套安装脚本，且不包含 `__pycache__` 或旧 `taste-skill` 路径。
+- 剩余建议：
+  - companion skills 体积较大，尤其 `design-taste-frontend` 超过 1200 行；后续若作为公共 GitHub 包长期维护，建议将其保持为 optional 或拆出 vendor/companion 来源说明。
+  - 当前分发包验证了结构、脚本和模板创建，未实际在 Codex/Claude Code/OpenCode 客户端中加载 UI 列表。

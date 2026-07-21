@@ -1,154 +1,98 @@
-# 修改日志
+﻿# 修改日志
+
+## 2026-07-21
+
+### 变更范围
+- 发布前审查并整理 MVVM skills 分发包。
+- 修复分发包内 core/governance skills 的中文乱码。
+- 将 skill `description` 统一调整为 `Use when...` 触发格式。
+- 将 companion skill 目录 `taste-skill` 重命名为 `design-taste-frontend`，保持目录名与 skill name 一致。
+- 清理 `ui-ux-pro-max` 中不应发布的 Python `__pycache__`。
+- 将包内 README 改写为适合 GitHub 发布的项目首页。
+- 将根目录 `LICENSE` 复制到分发包根目录。
+- 调整 `create_project.py`，生成含中文的文本文件时写出 UTF-8 BOM。
+- 重新生成 `dist/mvvm-skills-pack.zip`。
+
+### 主要修改
+- 分发包结构：
+  - `dist/mvvm-skills-pack/README.md`
+  - `dist/mvvm-skills-pack/MANIFEST.md`
+  - `dist/mvvm-skills-pack/LICENSE`
+  - `dist/mvvm-skills-pack.zip`
+- MVVM core skills：
+  - `create-mvvm-project`
+  - `refactor-to-mvvm-project`
+  - `design-mvvm-framework`
+  - `design-mediator-message`
+  - `design-mediator-policy`
+  - `write-app-bootstrapper`
+  - `write-model`
+  - `write-viewmodel`
+  - `write-view`
+  - `write-view-style`
+- governance skills：
+  - `project-design`
+  - `project-planning`
+  - `project-mvvm-contract`
+  - `project-message-design`
+  - `project-implementation`
+  - `project-verification`
+  - `project-review`
+  - `project-retrospective`
+- companion skills：
+  - `design-taste-frontend`
+  - `ui-ux-pro-max`
+
+### 验证
+- 等价 skill 结构校验通过：20 个 `SKILL.md`，20 个唯一 skill name，目录名与 frontmatter `name` 一致。
+- `create_project.py` 临时创建项目通过，确认项目名替换、未选择 demo 时不复制 demo，生成 README 带 UTF-8 BOM。
+- 安装脚本验证通过：Codex 默认安装 20 个 skills，Claude Code `-CoreOnly` 安装 10 个，OpenCode `-NoCompanions` 安装 18 个。
+- 编码检查通过：分发包内 134 个文本文件均可严格 UTF-8 解码，含中文文件均带 BOM。
+- zip 检查通过：`dist/mvvm-skills-pack.zip` 共 141 个条目，包含 20 个 `SKILL.md`、README、MANIFEST、LICENSE 和三套安装脚本。
+
+### 备注
+- 官方 `quick_validate.py` 仍因当前 Python 环境缺少 `yaml` 模块无法运行，本次使用不依赖 PyYAML 的等价结构校验替代。
+- `design-taste-frontend` 作为 optional companion 体积较大，后续可考虑拆成独立 companion/vendor 包。
 
 ## 2026-06-05
 
 ### 变更范围
-- 统一 Observe 层的业务入口命名，消除 `handleData` / `ObserveData` 双入口混淆。
-- 为退订信号增加 QVariant 参数，支持 `typeName + tag` 精确匹配退订。
-- 修复 Logger 便捷宏（补全 LOG_FATAL，使用 do-while(0) 包裹）。
-- 删除 ActorObserve 中未使用的 `onActorInvoke` slot。
-- 更新 README 为准确的当前代码库状态（移除不存在的组件说明）。
-
-### 主要修改
-
-- 命名统一（`core/mediator/Observe.h`）：
-  - 新增 `virtual void ObserveData(tag, value) {}` 作为统一业务入口。
-  - `handleData` 由纯虚改为虚函数，默认实现调用 `ObserveData`。
-  - 所有子类（BaseModel、BaseViewModel、LogModel、Logger、ModbusModuleBase）仍重写 `ObserveData`，完全向后兼容。
-  - 涉及文件：`core/mediator/Observe.h`
-
-- ActorObserve 精简（`core/actor/ActorObserve.h/cpp`）：
-  - 移除不再声明的 `ObserveData` 纯虚函数（从 Observe 继承）。
-  - 移除未使用的 `onActorInvoke` slot。
-  - `handleData` 实现对 `ObserveData` 的线程投递逻辑不变。
-
-- 精确退订（`core/mediator/Observe.h/cpp`、`core/mediator/Mediator.h/cpp`）：
-  - 新增 `Unsubscribe(tag, value)` 重载，携带 QVariant 类型信息。
-  - 新增 `RequestUnsubscribe(Observe*, QString, QVariant)` 信号。
-  - `Mediator::OnUnsubscribe(obs, tag, value)` 按 typeName + tag 精确匹配和清理。
-  - 旧的 `Unsubscribe(tag)` 保持遍历所有 typeName 的行为（向后兼容）。
-  - 涉及文件：`core/mediator/Observe.h`、`core/mediator/Observe.cpp`、`core/mediator/Mediator.h`、`core/mediator/Mediator.cpp`
-
-- Logger 宏修复（`app/log/Logger.h/cpp`）：
-  - 修复截断的 `LOG_DEBUG` 宏，补全 `LOG_INFO`、`LOG_WARN`、`LOG_ERROR`、`LOG_FATAL`。
-  - 所有宏使用 `do { ... } while(0)` 惯用法包裹。
-  - 新增 `Logger::fatal()` 方法。
-  - 涉及文件：`app/log/Logger.h`、`app/log/Logger.cpp`
-
-- 文档更新（`README.md`）：
-  - 改为准确描述当前库结构（MediatorCore、MediatorRuntime、MediatorBinding、MediatorLogging、MediatorModbus）。
-  - 移除不存在组件的文档（Bootstrap、MainWindow、UserModel、SensorModel、AppConfig、Tags.h、app/di/ 等）。
-  - 新增 `Unsubscribe(tag, value)` 精确退订的使用示例。
-  - 涉及文件：`README.md`
+- 统一 Observe 层业务入口命名，减少 `handleData` / `ObserveData` 双入口混淆。
+- 为退订信号增加 QVariant 参数，支持按 `typeName + tag` 精确匹配退订。
+- 修复 Logger 便捷宏，补全 `LOG_FATAL` 并使用 `do { ... } while (0)` 包装。
+- 删除 `ActorObserve` 中未使用的 `onActorInvoke` slot。
+- 更新 README，使其更准确描述当前代码库状态。
 
 ### 备注
-- 所有修改保持向后兼容：`handleData` 仍可被子类重写，`Unsubscribe(tag)` 行为不变。
-- Topic::m_lastValue 保留：被 ValueChangedPolicy 在 Notify 中消费（比较新旧值）。
-- 原计划删除 Topic::m_hasLastValue/m_lastValue 经复核确认不可行——Policy 过滤依赖此字段。
+- 相关修改保持向后兼容：`handleData` 仍可被子类重写，旧的 `Unsubscribe(tag)` 行为保留。
+- `Topic::m_lastValue` 保留，用于 `ValueChangedPolicy` 的新旧值比较。
 
 ## 2026-04-29
 
 ### 变更范围
-- 整理架构文档，保留根目录 `README.md` 作为唯一架构说明，删除重复架构文档。
+- 整理架构文档，保留根目录 `README.md` 作为主要架构说明。
 - 修复 Mediator/Topic 核心消息链中的 sticky replay 与退订边界问题。
-- 修复 Modbus 模块订阅时序问题，并为 ModbusMasterModel 增加基础空指针防护。
-- 新增 Qt Test 测试骨架，覆盖核心消息链、Policy 与 Modbus 基础防护。
-- 整理 Modbus 构建边界，让主程序和 Modbus 测试共用同一个 `MediatorModbus` 目标。
+- 修复 Modbus 模块订阅时序问题，并为 `ModbusMasterModel` 增加基础空指针防护。
+- 新增 Qt Test 测试骨架，覆盖核心消息链、Policy 和 Modbus 基础防护。
+- 整理 Modbus 构建边界，让主程序和 Modbus 测试共用 `MediatorModbus` 目标。
 
-### 主要修改
-- 文档整理：
-  - 按源码修正 `README.md` 中 Actor、Mediator、AppContext、Bootstrap、DI、Modbus、日志、线程模型和目录结构说明。
-  - 删除重复的 `docs/MediatorMVAQt 架构文档.md`。
-
-- Mediator 修复：
-  - 发布时始终按 `value.typeName() + tag` 缓存最近值，支持晚创建 sticky 订阅者 replay。
-  - `OnUnsubscribe()` 遍历所有 typeName，清理同 tag 下同 observer 的全部订阅。
-  - 涉及文件：`core/mediator/Mediator.cpp`
-
-- Modbus 修复：
-  - `PidPressureModule` 将命令订阅从构造函数移动到 `SetupSubscriptions()`，避免对象接入 Mediator 前订阅信号丢失。
-  - `ModbusMasterModel` 在未 `startTcp()` 时安全忽略写操作，`poll()` 空 client 时直接返回，`addModule(nullptr)` 直接返回，重复 `startTcp()` 会释放旧 client。
-  - 涉及文件：`model/modbus/PidPressureModule.h`、`model/modbus/PidPressureModule.cpp`、`model/modbus/ModbusMasterModel.cpp`
-
-- 测试：
-  - 新增 `tests/CMakeLists.txt`。
-  - 新增 `TopicPolicyTests` 覆盖 sticky replay、退订清理和 `ValueChangedPolicy` 行为。
-  - 新增 `ModbusModuleTests` 覆盖 PidPressureModule 订阅时序和 ModbusMasterModel 空指针防护。
-
-- 构建边界：
-  - 新增 `MediatorModbus` 静态库目标，集中承载 `model/modbus` 生产实现。
-  - 主程序与 `ModbusModuleTests` 均改为链接 `MediatorModbus`，避免测试重复列出业务 `.cpp`。
-  - 移除 Modbus 类中当前无实际元对象需求的 `Q_OBJECT`，降低无谓 automoc 依赖。
-
-### 备注
-- 已通过测试验证核心修复：`TopicPolicyTests`、`ModbusModuleTests` 与完整 `ctest` 均通过。
-- 用户已在本机 VSCode 中确认 `MediatorMVAQt` 主程序构建成功；当前沙箱内的主程序构建失败点属于 CMake autogen 派生 `moc.exe/uic.exe` 的环境限制。
-- 沙箱内构建需要通过 `/p:UserRootDir=<workspace>/.cache/msbuild-userroot/` 避免访问用户目录下的 MSBuild 属性文件。
-- 仓库中已有的 build 目录、本地 IDE 配置和未跟踪临时文件未纳入本次整理范围。
+### 验证
+- `TopicPolicyTests`、`ModbusModuleTests` 与完整 `ctest` 通过。
+- 用户已在本机 VSCode 中确认 `MediatorMVAQt` 主程序构建成功。
 
 ## 2026-04-02
 
 ### 变更范围
-- 将 x86/x64 与 Debug/Release 的构建切换统一到 `CMakePresets.json`，避免不同平台复用同一个 `build/` 目录。
-- 补充 `CMakeLists.txt` 中的架构与 Qt 路径校验，降低错误配置导致的混合构建问题。
-- 同步更新 VS Code 工程配置与 Superpowers 设计/实施文档，便于后续维护和复现。
-
-### 主要修改
-- 新增 CMake 预设文件，分别为 Win32 与 x64 提供独立构建目录和命名构建入口：
-  - `CMakePresets.json`
-
-- 调整项目构建脚本：
-  - 保留 `ARCH` 作为校验提示，不再在项目内强行修改生成平台
-  - 增加 MSVC 平台与 Qt 安装路径匹配检查
-  - 增加 `MEDIATOR_BUILD_TESTS` 选项
-  - 为 Windows 构建增加 `windeployqt` 自动部署逻辑
-  - 涉及文件：`CMakeLists.txt`
-
-- 更新 VS Code 工程配置：
-  - 推荐安装 `ms-vscode.cmake-tools`
-  - 强制 CMake Tools 使用 Presets
-  - 涉及文件：`.vscode/extensions.json`、`.vscode/settings.json`
-
-- 补充本次改造的设计文档与实施计划：
-  - `docs/superpowers/specs/2026-04-02-cmake-presets-build-switching-design.md`
-  - `docs/superpowers/plans/2026-04-02-cmake-presets-build-switching-implementation.md`
+- 将 x86/x64 与 Debug/Release 构建切换统一到 `CMakePresets.json`。
+- 在根 `CMakeLists.txt` 中补充架构与 Qt 路径校验。
+- 更新 VS Code 工程配置和 Superpowers 设计/实施文档。
 
 ### 备注
-- `.claude/settings.local.json`、`.superpowers/` 临时文件以及旧 `build/` 目录下的本地产物未纳入本次提交。
+- 本地构建输出、IDE 配置和临时文件未纳入提交范围。
 
 ## 2026-03-24
 
 ### 变更范围
-- 统一 Mediator Topic 的 Tag 定义，减少业务和核心代码中的硬编码字符串。
-- 同步并完善当前框架实现对应的架构文档。
+- 统一 Mediator Topic 的 tag 定义，减少业务和核心代码中的硬编码字符串。
+- 同步完善当前框架实现对应的架构文档。
 - 本次提交仅包含源码与文档，不包含构建产物和本地临时文件。
-
-### 主要修改
-- 新增统一 Tag 定义文件：
-  - `app/Tags.h`
-- 在构建脚本中纳入 Tag 头文件：
-  - `CMakeLists.txt`
-
-- 日志链路改为使用统一 Tag 常量：
-  - `app/log/Logger.cpp`
-  - `core/model/LogModel.cpp`
-  - `core/viewmodel/LogListViewModel.cpp`
-
-- 用户与传感器模块改为使用统一 Tag 常量：
-  - `model/UserModel.cpp`
-  - `viewmodel/UserViewModel.cpp`
-  - `viewmodel/SensorViewModel.cpp`
-
-- 调整核心头文件的 include 路径：
-  - `core/actor/ActorObserve.h`
-  - `core/mediator/Observe.h`
-  - `core/mediator/Topic.h`
-
-- 修改 Mediator 中与互斥锁相关的代码位置（当前为注释状态）：
-  - `core/mediator/Mediator.cpp`
-
-- 更新架构文档内容：
-  - `docs/MediatorMVAQt 架构文档.md`
-
-### 备注
-- `run_trace.db` 删除以及 `build/`、`build_temp/` 等本地构建输出未纳入本次提交。
