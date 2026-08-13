@@ -6,12 +6,12 @@ These skills are the MVVM framework series and should be installed together.
 
 | Folder | Skill name | Purpose |
 | --- | --- | --- |
-| `create-mvvm-project` | `create-mvvm-project` | Create a new Qt MVVM project from the bundled framework template. |
+| `create-mvvm-project` | `create-mvvm-project` | Create a new Qt/C++ MVVM project from the bundled framework template. |
 | `refactor-to-mvvm-project` | `refactor-to-mvvm-project` | Audit and refactor an existing Qt/C++ project to MediatorCore MVVM in staged migration slices. |
 | `design-mvvm-framework` | `design-mvvm-framework` | Plan MVVM feature scope, responsibilities, tag flow, startup relationships, and skill order. |
 | `design-mediator-message` | `design-mediator-message` | Design Mediator tags, QVariant types, custom type registration, and publish/subscribe contracts. |
 | `design-mediator-policy` | `design-mediator-policy` | Select or design subscription policies such as AlwaysPolicy, replay, ValueChangedPolicy, filters, and throttling. |
-| `write-app-bootstrapper` | `write-app-bootstrapper` | Write main.cpp, ModelBootstrapper, AppContext startup, logger tags, and meta-type registration. |
+| `write-app-bootstrapper` | `write-app-bootstrapper` | Write main.cpp, AppContext component registration, logger tags, and meta-type registration. |
 | `write-model` | `write-model` | Write BaseModel subclasses with queue/drain, tag-to-private-handler mapping, publish output, lifecycle, and logs. |
 | `write-viewmodel` | `write-viewmodel` | Write BaseViewModel subclasses with Q_PROPERTY UI state, command publishing, and tag-to-private-handler subscription mapping. |
 | `write-view` | `write-view` | Write Qt QWidget/View classes, layouts, child views, ViewModel creation, binding, events, and style interfaces. |

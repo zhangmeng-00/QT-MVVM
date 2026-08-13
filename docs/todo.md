@@ -1,5 +1,52 @@
 ﻿# TODO
 
+## 当前任务（修复 Mediator sticky replay 语义）
+- [x] 明确可验证目标：晚订阅的 sticky 订阅者（AlwaysPolicy(true)）必须收到订阅前同 typeName+tag 的最后一次发布值，无论发布时有无订阅者在场
+- [x] 阅读 Mediator/Topic/Policy/测试，确认旧语义缺陷：`OnPublish` 只在无订阅者时写 `m_stateCache`；`OnSubscribe` 从不 replay
+- [x] RED：重写 `tests/TopicPolicyTests.cpp::stickySubscriberReplaysValuePublishedBeforeSubscription`（覆盖"发布时无订阅者"与"发布时有订阅者在场"两场景），新增非 sticky 门控测试，确认红灯
+- [x] GREEN：按方案A（无订阅者缓存 + 新订阅者 replay）修改 `core/mediator/Mediator.cpp`，`OnPublish` 始终写 cache、`OnSubscribe` 对 sticky 订阅者 replay cache 值（仅 Mediator 层实现，不动 Topic）
+- [x] 回归：完整 `ctest` 4 个测试套件全部通过
+- [x] 更新 todo 记录并追加经验教训
+
+## 评审（修复 Mediator sticky replay 语义）
+- 根因：`Mediator::OnPublish` 采用 `if (!topic || !topic->HasSubscriber())` 分支——无订阅者时才写 `m_stateCache`，有订阅者时直接 `topic->Notify(value)` 不更新 cache；`Mediator::OnSubscribe` 又从不从 cache replay。两条缺陷叠加导致晚订阅的 sticky 订阅者永远拿不到发布前历史值。
+- 修改范围：仅 `core/mediator/Mediator.cpp`（`OnPublish` 改为始终写 `m_stateCache[typeName][tag] = value` 后再按需 Notify；`OnSubscribe` 在 `policy->ShouldReplayLastValue()` 为真时从 cache 读取并 QueuedConnection 投递给新订阅者）+ `tests/TopicPolicyTests.cpp`（重写 sticky replay 测试并新增非 sticky 门控测试）。Topic 层未改动（`Topic::m_lastValue` 为死缓存，按 audit 建议不参与 replay）。
+- 验证证据：
+  - 红灯：`ctest -R TopicPolicyTests` 失败，`stickySubscriberReplaysValuePublishedBeforeSubscription` 断言 `received.size()==1` 实际为 0。
+  - 绿灯：`ctest -R TopicPolicyTests` 通过（6 用例全过，1.08s）。
+  - 完整回归：`ctest --test-dir build/vs2019-x86 -C Debug --output-on-failure` 4/4 通过（TopicPolicyTests、MediatorBenchmark、ModbusModuleTests、SinewaveDemoTests）。
+- 剩余风险：sticky replay 值经 QueuedConnection 投递到订阅者线程；同一 Mediator 线程内按投递顺序 FIFO，晚订阅 replay 先于后续发布到达，未发现竞态。
+## 当前任务（修复 ChatGPT/Codex MVVM skills 安装后不生效）
+- [x] 明确可验证目标：MVVM skills 安装到 ChatGPT/Codex 可发现的 skills 目录，`SKILL.md` 能被技能发现器解析
+- [x] 检查安装脚本、目标目录和当前已安装技能清单
+- [x] 定位“ps1 没作用”的真实原因：确认是目录未复制、目标错误、重复技能，还是 `SKILL.md` 编码/frontmatter 问题
+- [x] 修复分发包与全局安装版，使 `SKILL.md` 第一字节为 `---`，并处理旧 `taste-skill` 重复目录
+- [x] 重新运行 Codex/ChatGPT 安装流程并验证 20 个技能目录、frontmatter、无 BOM、无重复 skill name
+- [x] 重新生成 zip，更新任务记录和经验规则
+- [x] 交付使用方式：说明需要新开任务或重启 ChatGPT/Codex 后技能才会出现在可用列表
+
+## 评审（修复 ChatGPT/Codex MVVM skills 安装后不生效）
+- 根因：MVVM 包内 `SKILL.md` 带 UTF-8 BOM，全局安装版出现双 BOM，导致 ChatGPT/Codex 技能发现器无法把文件头识别为 `---` frontmatter；同时旧目录 `taste-skill` 与新目录 `design-taste-frontend` 声明了同一个 skill name。
+- 修改范围：三套安装脚本新增安装后去 BOM 规范化；分发包内 20 个 `SKILL.md` 和 18 个 `agents/openai.yaml` 去 BOM；README 补充 PowerShell 执行方式和刷新说明；重新生成 `dist/mvvm-skills-pack.zip`；全局安装到 `C:\Users\89233\.codex\skills`。
+- 安装处理：已将旧 `C:\Users\89233\.codex\skills\taste-skill` 移到 `%TEMP%\mvvm-skills-stale-backup\taste-skill-20260811-111118`，避免重复 skill name。
+- 验证证据：全局安装目录包含 20 个 MVVM skills；关键 `SKILL.md` 前三个字节为 `2D 2D 2D`；全局 skills 无重复 frontmatter `name`；包内 20 个 `SKILL.md` 均无 BOM；zip 检查通过，共 141 个条目、20 个 skills；临时 Codex 安装验证通过，安装 20 个 skills 且 `SKILL.md` 均以 `---` 开头。
+- 使用说明：当前对话的可用技能列表不一定即时刷新；需要新开 ChatGPT/Codex 任务，必要时重启应用。
+
+## 当前任务（检查并修正 create-mvvm-project 技能命名表述）
+- [x] 明确可验证目标：`create-mvvm-project` 不再把 `MediatorCore/MediatorRuntime/MediatorBinding` 当作用户必须理解或框架必须存在的顶层概念
+- [x] 核对全局技能、分发包技能、脚本帮助文案和包 README/MANIFEST 中的相关表述
+- [x] 最小修改技能说明、OpenAI 元数据和脚本文案，改为“当前 Qt/C++ MVVM 框架模板”
+- [x] 重新生成分发包 zip，并同步全局技能与包内技能
+- [x] 验证 frontmatter、关键文案、脚本帮助、zip 内容和编码
+- [x] 在评审部分记录检查结论、修改范围与剩余风险
+
+## 评审（检查并修正 create-mvvm-project 技能命名表述）
+- 检查结论：当前仓库的 CMake target 中确实存在 `MediatorCore`、`MediatorRuntime`、`MediatorBinding`，但 `create-mvvm-project` 技能不应把这些内部构建目标写成用户需求中的顶层框架名称。
+- 修改范围：全局 `create-mvvm-project` 技能、分发包内同名技能、`agents/openai.yaml`、`create_project.py` 帮助文案、分发包 README/MANIFEST、`dist/mvvm-skills-pack.zip`、`docs/CHANGELOG.md`、`docs/常见问题.md`。
+- 主要修改：对外统一使用“当前 Qt/C++ MVVM 框架模板”，并在技能正文中明确内部 CMake target 只能作为模板实现细节描述。
+- 验证证据：frontmatter/关键文案检查通过；`py -3 create_project.py --help` 检查全局与包内脚本均包含新描述；旧组合名称扫描无匹配；zip 检查通过，共 141 个条目、20 个 skills；编码与 BOM 检查通过。
+- 剩余风险：本次未重命名源码或模板 CMake target；如果后续希望彻底移除这些 target 名，需要单独做构建级重构设计。
+
 ## 当前任务（修复 SinewaveDemo 点击启动后波形图无显示）
 - [x] 明确可验证目标：点击“启动”后 `SinewaveDemo` 的 chart 能接收到并显示至少一批 sine/point 数据
 - [x] 复核 `SineView`、`SineViewModel`、`SineModel`、`main.cpp` 与 Mediator 连接顺序，定位数据链路断点
@@ -16,7 +63,7 @@
   - 绿灯：`ctest --test-dir build/vs2019-x86 -C Debug -R "^SinewaveDemoTests$" --output-on-failure` 通过。
   - Demo 构建：`cmake --build --preset vs2019-x86-debug --target SinewaveDemo` 通过，生成 `build/vs2019-x86/demo/sinewave/Debug/SinewaveDemo.exe`。
   - 完整测试：构建全部测试目标后运行 `ctest --test-dir build/vs2019-x86 -C Debug --output-on-failure`，`SinewaveDemoTests`、`ModbusModuleTests`、`MediatorBenchmark` 通过，`TopicPolicyTests` 的 sticky replay 用例失败。
-- 剩余风险：未自动化 GUI 截图验证；完整 CTest 仍有一个与本次 Demo 定时器修复无直接关系的 `TopicPolicyTests::stickySubscriberReplaysValuePublishedBeforeSubscription` 失败，当前工作区的 `core/mediator/Mediator.cpp` 已存在未提交差异。
+- 剩余风险：未自动化 GUI 截图验证；原记录的 `TopicPolicyTests::stickySubscriberReplaysValuePublishedBeforeSubscription` 失败已修复（见上方"修复 Mediator sticky replay 语义"评审），完整 CTest 4 个测试套件全部通过。
 
 ## 当前任务（修复 SinewaveDemo ViewModel protected 调用构建失败）
 - [x] 明确可验证目标：`SinewaveDemo` Debug 构建不再因为 `SineViewModel::onClicked/onValueChanged*` protected 访问失败而中断
@@ -239,6 +286,7 @@
   - 测试构建与完整 CTest 已通过。
   - 沙箱内主程序构建失败点仍是 CMake autogen 派生 `moc.exe/uic.exe` 被阻止。
   - 本机 VSCode 构建成功后，当前没有暴露后续真实编译/链接错误。
+
 ## 当前任务（创建框架 MVVM 编写技能）
 - [x] 回顾 `docs/常见问题.md`、已有 Model skill 与框架 README，确认本次是多步骤且涉及架构约束的技能创建任务
 - [x] 明确可验证目标：沉淀 View、Model、ViewModel 编写规范，并覆盖更有条理的程序启动方式
@@ -485,6 +533,7 @@
   - zip 检查通过：`dist/mvvm-skills-pack.zip` 包含更新后的 `write-viewmodel/SKILL.md`，共 142 个条目。
   - 安装检查通过：Claude Code `-CoreOnly` 临时安装得到 10 个目录，安装后的 `write-viewmodel` 包含 `RegisterHandlers`、`lambda` 和 `LOG_DEBUG` 规则。
 - 剩余注意事项：临时安装目录清理命令被本地安全策略拦截，目录位于 `%TEMP%`，不影响分发包内容。
+
 ## 当前任务（创建淘宝童装详情页技能）
 - [x] 明确目标：创建可被 Codex 自动发现的 `taobao-kidswear-detail-page` 技能，内容覆盖淘宝/拼多多童装详情页生成包
 - [x] 初始化技能目录到 `C:\Users\89233\.codex\skills`

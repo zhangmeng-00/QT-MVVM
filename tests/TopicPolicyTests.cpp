@@ -45,9 +45,59 @@ private slots:
     /*
      * sticky 订阅者应能收到订阅前同类型同 tag 的最后一次发布值。
      *
-     * 约束：该测试锁定状态型 Topic 的 replay 语义，避免 UI 晚订阅时丢失当前状态。
+     * 目标语义（方案A：无订阅者缓存 + 新订阅者 replay）：
+     * 1. 发布时无论有无订阅者，Mediator 都必须写入 state cache；
+     * 2. 新订阅者使用 sticky（AlwaysPolicy(true)）时，把 cache 中历史值 replay 给它。
+     *
+     * 覆盖两个场景：
+     * - 场景1：发布时无订阅者（纯缓存路径）
+     * - 场景2：发布时已有订阅者（历史缺陷：有订阅者时不更新 cache，导致晚订阅者拿不到值）
      */
     void stickySubscriberReplaysValuePublishedBeforeSubscription()
+    {
+        Mediator mediator;
+        RecordingObserver publisher;
+        mediator.ConnectObserve(&publisher);
+
+        const QString tag = QStringLiteral("sensor/temperature");
+
+        // 场景1：发布时无订阅者 → 值入 cache，晚订阅的 sticky 订阅者应收到 replay
+        publisher.Publish(tag, QVariant(42));
+        QCoreApplication::processEvents();
+
+        RecordingObserver lateSubscriber;
+        mediator.ConnectObserve(&lateSubscriber);
+        lateSubscriber.Subscribe(tag, QVariant(0), std::make_shared<AlwaysPolicy>(true));
+
+        QTRY_COMPARE(lateSubscriber.received.size(), 1);
+        QCOMPARE(lateSubscriber.received.first().first, tag);
+        QCOMPARE(lateSubscriber.received.first().second.toInt(), 42);
+
+        // 场景2：发布时已有订阅者 → 值也必须入 cache（旧实现在此路径不写 cache）
+        lateSubscriber.received.clear();
+        RecordingObserver earlySubscriber;
+        mediator.ConnectObserve(&earlySubscriber);
+        earlySubscriber.Subscribe(tag, QVariant(0), std::make_shared<AlwaysPolicy>());
+        QCoreApplication::processEvents();
+
+        publisher.Publish(tag, QVariant(99));
+        QTRY_COMPARE(earlySubscriber.received.size(), 1);
+        QCOMPARE(earlySubscriber.received.last().second.toInt(), 99);
+
+        RecordingObserver secondLateSubscriber;
+        mediator.ConnectObserve(&secondLateSubscriber);
+        secondLateSubscriber.Subscribe(tag, QVariant(0), std::make_shared<AlwaysPolicy>(true));
+
+        QTRY_COMPARE(secondLateSubscriber.received.size(), 1);
+        QCOMPARE(secondLateSubscriber.received.first().first, tag);
+        QCOMPARE(secondLateSubscriber.received.first().second.toInt(), 99);
+    }
+
+    /*
+     * 非 sticky 订阅者不应收到订阅前发布的历史值（replay 必须受
+     * ISubscriptionPolicy::ShouldReplayLastValue() 门控）。
+     */
+    void nonStickySubscriberDoesNotReceiveHistoricalValue()
     {
         Mediator mediator;
         RecordingObserver publisher;
@@ -59,11 +109,10 @@ private slots:
 
         RecordingObserver subscriber;
         mediator.ConnectObserve(&subscriber);
-        subscriber.Subscribe(tag, QVariant(0), std::make_shared<AlwaysPolicy>(true));
+        subscriber.Subscribe(tag, QVariant(0), std::make_shared<AlwaysPolicy>());
 
-        QTRY_COMPARE(subscriber.received.size(), 1);
-        QCOMPARE(subscriber.received.first().first, tag);
-        QCOMPARE(subscriber.received.first().second.toInt(), 42);
+        QTest::qWait(50);
+        QCOMPARE(subscriber.received.size(), 0);
     }
 
     /*

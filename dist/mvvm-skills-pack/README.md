@@ -1,6 +1,6 @@
-﻿﻿# MVVM Skills Pack
+﻿# MVVM Skills Pack
 
-面向 Qt/C++ 的 MediatorCore / MediatorRuntime / MediatorBinding MVVM skills 包，适配 Codex、Claude Code、OpenCode 等支持 `SKILL.md` 的 AI 开发工具。
+面向 Qt/C++ 的 Mediator + MVVM 框架 skills 包，适配 Codex、Claude Code、OpenCode 等支持 `SKILL.md` 的 AI 开发工具。
 
 这个包的目标不是让 AI “多写代码”，而是让 AI 在写代码前先把职责、消息、启动顺序、验证方式想清楚，再按 Model / ViewModel / View / Bootstrapper 的边界落地。
 
@@ -9,7 +9,7 @@
 - 10 个核心 MVVM skills：覆盖新项目创建、旧项目重构、消息契约、Policy、启动器、Model、ViewModel、View、QSS。
 - 8 个 governance skills：约束大型程序从设计、计划、实现、验证、审查到复盘的完整流程。
 - 2 个可选 UI companion skills：用于 UI/UX 建议和视觉风格优化。
-- 内置 Qt MVVM 框架模板：`create-mvvm-project` 可复制 `assets/framework-template/` 创建新项目。
+- 内置 Qt/C++ MVVM 框架模板：`create-mvvm-project` 可复制 `assets/framework-template/` 创建新项目。
 - 多工具安装脚本：Codex、Claude Code、OpenCode 均可一键安装。
 
 ## 目录结构
@@ -38,6 +38,12 @@ mvvm-skills-pack/
 .\install\codex\install.ps1
 ```
 
+如果 PowerShell 策略拦截脚本，使用：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install\codex\install.ps1
+```
+
 默认安装到：
 
 ```text
@@ -49,6 +55,8 @@ mvvm-skills-pack/
 ```text
 %CODEX_HOME%\skills
 ```
+
+安装后需要新开一个 ChatGPT/Codex 任务，必要时重启应用，技能列表才会重新加载。
 
 ### Claude Code
 
@@ -190,7 +198,7 @@ $design-taste-frontend
 | `design-mvvm-framework` | 做跨层功能总纲设计和 skill 编排 |
 | `design-mediator-message` | 设计 tag、QVariant 类型和 Qt 元对象注册 |
 | `design-mediator-policy` | 选择或设计 Always / ValueChanged / replay / filter Policy |
-| `write-app-bootstrapper` | 编写 main.cpp、ModelBootstrapper 和全局注册 |
+| `write-app-bootstrapper` | 编写 main.cpp、AppContext 组件注册和全局注册 |
 | `write-model` | 编写 BaseModel 子类和 tag -> 私有 handler 映射 |
 | `write-viewmodel` | 编写 BaseViewModel、Q_PROPERTY、命令发布和状态订阅 |
 | `write-view` | 编写 QWidget/View、控件、绑定、事件转发和样式接口 |
@@ -219,7 +227,7 @@ $design-taste-frontend
 ## 核心架构约束
 
 - `main.cpp` 只做应用壳。
-- Model 由 `ModelBootstrapper` / `AppContext` 启动和托管。
+- Model 由 `AppContext` 启动和托管。
 - View 由 `main.cpp` 或父 View 创建。
 - View 在自身构造流程中创建并注册 ViewModel。
 - ViewModel 不由启动器统一创建。

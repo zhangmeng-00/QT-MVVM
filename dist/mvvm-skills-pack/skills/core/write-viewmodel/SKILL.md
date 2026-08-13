@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: write-viewmodel
 description: "Use when implementing a MediatorCore BaseViewModel subclass for UI state, Q_PROPERTY, getters, changed signals, Model-state subscriptions, and converting user events into Publish command tags without calling Model or View."
 ---
@@ -35,9 +35,9 @@ description: "Use when implementing a MediatorCore BaseViewModel subclass for UI
 - 继承 `BaseViewModel`。
 - UI 状态使用 `Q_PROPERTY(... READ ... NOTIFY ...)`。
 - 更新属性时避免重复 emit。
-- `SetupSubscriptions()` 只做两件事：`Subscribe(...)` 和 `RegisterHandlers({...})`。
-- `RegisterHandlers({...})` 只保留 `tag -> 私有成员函数` 映射。
-- lambda 只做转发，不写业务逻辑、状态转换或分支判断。
+- `SetupSubscriptions()` 只做一件事：`Subscribe(...)`。
+- `ObserveData(tag, value)` 用 `if (tag == "...")` 分派到私有 handler（或直接处理）。
+- 分派逻辑只做转发，不写业务逻辑、状态转换或分支判断。
 - 订阅 Model 状态，在 handler 中更新 ViewModel 状态。
 - 用户事件入口只转换为 `Publish()` 命令 tag。
 - 不直接调用 Model。
@@ -93,14 +93,14 @@ Q_PROPERTY(QString status READ status NOTIFY statusChanged)
 - 读取 QVariant 并转换为 UI 状态。
 - 调用私有 update/set 方法。
 - 不直接操作控件。
-- 不把业务逻辑写进 `RegisterHandlers({...})` 的 lambda。
+- 不把业务逻辑写进 `ObserveData()` 的 `if (tag == "...")` 分派语句。
 
 ## 推荐输出
 
 - ViewModel 头文件和实现文件。
 - `Q_PROPERTY`、getter、signal。
 - `SetupSubscriptions()`。
-- handler 映射。
+- `ObserveData()` 的 tag 分派。
 - 每个订阅 tag 对应的私有 handler 函数。
 - 状态更新方法。
 - 用户事件入口实现。
@@ -133,26 +133,24 @@ private:
 };
 ```
 
-`SetupSubscriptions()` 只表达订阅和映射：
+`SetupSubscriptions()` 只表达订阅：
 
 ```cpp
 void MainViewModel::SetupSubscriptions()
 {
     Subscribe("business/status", QVariant(QStringLiteral("idle")),
               std::make_shared<AlwaysPolicy>(true));
-
-    RegisterHandlers({
-        {"business/status", [this](const QVariant& v) { handleBusinessStatus(v); }},
-    });
 }
 ```
 
-`ObserveData()` 只入队：
+`ObserveData()` 只做 tag 分派，具体逻辑交给私有 handler：
 
 ```cpp
 void MainViewModel::ObserveData(const QString& tag, const QVariant& value)
 {
-    Enqueue(tag, value);
+    if (tag == "business/status") {
+        handleBusinessStatus(value);
+    }
 }
 ```
 
@@ -195,9 +193,9 @@ void MainViewModel::setStatus(const QString& status)
 - [ ] 是否继承 `BaseViewModel`。
 - [ ] 属性是否有 READ 和 NOTIFY。
 - [ ] setter/update 方法是否避免重复 emit。
-- [ ] `SetupSubscriptions()` 是否只包含 `Subscribe(...)` 和 `RegisterHandlers({...})`。
-- [ ] `RegisterHandlers()` 是否只做 tag 到私有函数的映射。
-- [ ] lambda 是否只转发、不写业务逻辑。
+- [ ] `SetupSubscriptions()` 是否只包含 `Subscribe(...)`。
+- [ ] `ObserveData()` 是否只用 `if (tag == "...")` 分派到私有 handler。
+- [ ] 分派语句是否只转发、不写业务逻辑。
 - [ ] 用户事件是否只 Publish 命令 tag。
 - [ ] 订阅 handler 是否更新 ViewModel 状态而非 View。
 - [ ] 私有 handler 第一行是否 `LOG_DEBUG`。

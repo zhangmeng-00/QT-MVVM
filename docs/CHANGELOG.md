@@ -1,5 +1,70 @@
 ﻿# 修改日志
 
+## 2026-08-13
+
+### 变更范围
+- P0 修复：Skills 包契约断裂（`write-viewmodel` 教的 `Enqueue/RegisterHandlers` 在 `BaseViewModel` 中不存在；`write-app-bootstrapper` 引用不存在的 `ModelBootstrapper`）。
+- P0 修复：Mediator sticky replay 语义失效（`OnPublish` 仅在无订阅者时写 cache，晚订阅 sticky 订阅者拿不到历史值）。
+- 新增防再生机制：`scripts/verify_skill_templates.py` 提取 SKILL.md 代码块做语法校验，防止手写文档与框架源码漂移。
+
+### 主要修改
+- `dist/mvvm-skills-pack/skills/core/write-viewmodel/SKILL.md` — 移除 `Enqueue/RegisterHandlers` 教法，改为真实 `ObserveData` tag 分派模式。
+- `dist/mvvm-skills-pack/skills/core/write-app-bootstrapper/SKILL.md` — 移除 `ModelBootstrapper` 引用，改为 `AppContext::AddComponent<T>()` 真实启动路径。
+- `dist/mvvm-skills-pack/skills/core/write-app-bootstrapper/agents/openai.yaml` — 同步清理 `ModelBootstrapper` 残留。
+- `dist/mvvm-skills-pack/MANIFEST.md`、`dist/mvvm-skills-pack/README.md`、`dist/mvvm-skills-pack/skills/core/refactor-to-mvvm-project/SKILL.md` — 同步清理 `ModelBootstrapper` 残留。
+- `scripts/verify_skill_templates.py`（新增）— SKILL.md 代码块语法校验脚本。
+- `core/mediator/Mediator.cpp` — `OnPublish` 无条件写 state cache；`OnSubscribe` 对 sticky 订阅者 replay 历史值。
+- `tests/TopicPolicyTests.cpp` — 重写 sticky replay 测试（覆盖无订阅者缓存 + 有订阅者时更新 cache 两场景）+ 新增非 sticky 门控测试。
+- `docs/todo.md` — 更新第 50 行 sticky replay 记录为已修复。
+- `docs/常见问题.md` — 追加 sticky replay 经验教训条目。
+
+### 验证
+- `ctest -R TopicPolicyTests`：6/6 通过（RED 阶段 5 pass 1 fail → GREEN 阶段全绿）。
+- 完整测试套件：4/4 通过（TopicPolicyTests、MediatorBenchmark、ModbusModuleTests、SinewaveDemoTests）。
+- `grep Enqueue/RegisterHandlers/ModelBootstrapper`：skills 包内零残留。
+- `verify_skill_templates.py` 注入测试：假 `Enqueue` 调用被编译器捕获（`error C3861`），退出码 1。
+
+## 2026-08-11
+
+### 变更范围
+- 修复 MVVM skills 包安装到 ChatGPT/Codex 后不生效的问题。
+- 调整三套安装脚本，复制后自动移除 `SKILL.md` 与 `agents/openai.yaml` 的 UTF-8 BOM。
+- 将分发包内 skill 入口文件规范为无 BOM，并重新安装到 `C:\Users\89233\.codex\skills`。
+- 补充 README 中 PowerShell 执行方式和安装后刷新说明。
+
+### 主要修改
+- `dist/mvvm-skills-pack/install/codex/install.ps1`
+- `dist/mvvm-skills-pack/install/claude-code/install.ps1`
+- `dist/mvvm-skills-pack/install/opencode/install.ps1`
+- `dist/mvvm-skills-pack/skills/**/SKILL.md`
+- `dist/mvvm-skills-pack/skills/**/agents/openai.yaml`
+- `dist/mvvm-skills-pack/README.md`
+- `dist/mvvm-skills-pack.zip`
+
+### 验证
+- 全局 ChatGPT/Codex 安装验证通过：`C:\Users\89233\.codex\skills` 下 20 个 MVVM skills 均存在。
+- `SKILL.md` header 验证通过：关键技能和包内 20 个 `SKILL.md` 前三个字节均为 `2D 2D 2D`。
+- 重复 skill name 检查通过：移走旧 `taste-skill` 后，全局 skills 无重复 frontmatter `name`。
+- zip 检查通过：`dist/mvvm-skills-pack.zip` 共 141 个条目，包含 20 个 skills。
+- 临时 Codex 安装验证通过：安装脚本复制 20 个 skills，入口文件均以 `---` 开头。
+
+## 2026-07-23
+
+### 变更范围
+- 修正 `create-mvvm-project` 技能对框架名称的表述。
+- 同步更新全局技能、分发包技能、OpenAI 元数据、脚本帮助文案、README、MANIFEST 与压缩包。
+
+### 主要修改
+- 将对外描述从 `MediatorCore/MediatorRuntime/MediatorBinding` 收敛为“当前 Qt/C++ MVVM 框架模板”。
+- 明确 `MediatorCore`、`MediatorRuntime`、`MediatorBinding` 若存在于模板中，仅作为内部 CMake target 或实现细节，不作为用户需求中的顶层框架概念。
+
+### 验证
+- frontmatter 与关键文案检查通过：全局和分发包内 `create-mvvm-project` 均使用新的 Qt/C++ MVVM 模板描述。
+- 脚本帮助检查通过：`py -3 create_project.py --help` 在全局和分发包脚本中均输出新描述。
+- 旧组合名称扫描通过：技能正文、OpenAI 元数据、脚本帮助、README 与 MANIFEST 中不再出现 `MediatorCore/MediatorRuntime/MediatorBinding` 组合描述。
+- zip 检查通过：`dist/mvvm-skills-pack.zip` 共 141 个条目，包含 20 个 skills。
+- 编码检查通过：本次修改的中文文本文件均为严格 UTF-8 并带 BOM。
+
 ## 2026-07-21
 
 ### 变更范围

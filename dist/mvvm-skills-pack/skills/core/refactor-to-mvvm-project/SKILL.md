@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: refactor-to-mvvm-project
 description: "Use when auditing and refactoring an existing Qt/C++ project into MediatorCore/MediatorRuntime/MediatorBinding MVVM; requires staged migration, UI/business separation, tag/policy planning, and no big-bang rewrite."
 ---
@@ -35,7 +35,7 @@ description: "Use when auditing and refactoring an existing Qt/C++ project into 
 - 哪些类成为 Model。
 - 哪些 UI 状态进入 ViewModel。
 - 哪些控件和布局保留在 View。
-- 哪些启动逻辑进入 `main.cpp` 或 `ModelBootstrapper`。
+- 哪些启动逻辑进入 `main.cpp` 或 `AppContext::AddComponent<T>()` 组件注册。
 - 哪些消息需要通过 Mediator tag 传递。
 - 哪些自定义类型需要 Qt 元对象注册。
 - 哪些订阅需要 Policy 或新增 Policy。
