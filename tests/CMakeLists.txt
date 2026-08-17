@@ -158,4 +158,30 @@ if(MEDIATOR_ENABLE_QML)
             "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
             $<TARGET_FILE:QmlMediatorBridgeTests>
     )
+
+    # QmlPerfBenchmark：QML 性能基准（独立可执行 bench，非断言型测试）
+    # 对比 Widgets Binding / QML 声明式绑定 / QmlMediatorBridge 三通道。
+    # 依赖 MediatorQml + MediatorBinding；100000 档最长可能数分钟，
+    # 因此 ctest 超时给到 900s（正常完成通常在 1 分钟内）。
+    add_executable(QmlPerfBenchmark
+        QmlPerfBenchmark.cpp
+    )
+
+    target_link_libraries(QmlPerfBenchmark
+        PRIVATE
+            MediatorQml
+            MediatorBinding
+            Qt${QT_VERSION_MAJOR}::Core
+            Qt${QT_VERSION_MAJOR}::Gui
+            Qt${QT_VERSION_MAJOR}::Widgets
+            Qt${QT_VERSION_MAJOR}::Qml
+    )
+
+    add_test(
+        NAME QmlPerfBenchmark
+        COMMAND ${CMAKE_COMMAND} -E env
+            "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+            $<TARGET_FILE:QmlPerfBenchmark>
+    )
+    set_tests_properties(QmlPerfBenchmark PROPERTIES TIMEOUT 900)
 endif()

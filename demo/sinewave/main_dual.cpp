@@ -26,10 +26,9 @@
  *   t=8s  快照2：status=stopped → 同步停止、无串扰
  *   （进程保持存活，供人工目视与外部 kill 冒烟）
  *
- * include 顺序约束：框架头（含 Logger.h → LogEntry.h）必须先于
- * <QQuickWidget> 等会引入 windows.h 的 Qt 头，否则 windows.h 的
- * ERROR 宏（#define ERROR 0）会破坏 LogEntry.h 中 enum 的 ERROR 枚举名
- * （预存于 core/model/LogEntry.h 的 Windows 宏冲突隐患，见汇报）。
+ * 注：框架头（含 Logger.h → LogEntry.h）先于 Qt GUI 头包含。
+ * LogEntry.h 已内置 Windows ERROR 宏 #undef 守卫（见 core/model/LogEntry.h），
+ * 此处顺序不再是硬性约束，仅为可读性保持框架头在前。
  */
 #include "AppContext.h"
 #include "SineModel.h"

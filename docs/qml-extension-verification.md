@@ -207,7 +207,7 @@ ctest: 7/7 套件通过
 |------|------|------|
 | LogEntry.h 的 ERROR 枚举与 Windows 宏冲突 | QML + Logger 混合编译单元（TU）需依赖 include 顺序规避 | 后续增加 `#undef` 守卫 |
 | Qt 5.15 无 QML_ELEMENT | 采用 `qmlRegisterType` 路径 | Qt6 升级为独立中长期项目 |
-| QML 路径性能未基准化 | 本次仅做功能冒烟，未做性能对比 | 后续可加基准测试 |
+| ~~QML 路径性能未基准化~~ | **已解决**：`tests/QmlPerfBenchmark.cpp`（`MEDIATOR_ENABLE_QML` 门控内）对比 Widgets Binding / QML 声明式绑定 / QmlMediatorBridge 三通道吞吐与延迟，100000 档中位吞吐分别为 393k / 476k / 434k 条/s，p50 延迟均 ~95–120μs（详见 `docs/qml-perf-benchmark.md`） | 保持工具，按需复跑 |
 | 31 个历史未提交文件 | 属于用户此前工作，未纳入本验证范围 | 由用户另行处理 |
 
 ---

@@ -4,6 +4,15 @@
 #include <QMetaType>
 #include <QList>
 
+// Windows 遗留宏守卫：
+// wingdi.h 定义 `#define ERROR 0`，在包含 <windows.h> 的翻译单元中，
+// 任何 `LogLevel::ERROR` 都会被宏展开为 `LogLevel::0` 导致编译错误（C2059）。
+// 此处显式 #undef，保证 LogLevel 枚举不受 Windows 宏污染（Qt 代码中
+// LogLevel::ERROR 语义明确，无需保留该宏）。
+#ifdef ERROR
+#undef ERROR
+#endif
+
 // 日志级别枚举
 enum class LogLevel {
     Debug,

@@ -1,5 +1,24 @@
 ﻿# 修改日志
 
+## 2026-08-13（收尾：基准 + 宏冲突根治）
+
+### 变更范围
+- 补做 QML 性能基准（遗留项 §8 解决）。
+- 根治 LogEntry.h 的 Windows ERROR 宏冲突。
+
+### 主要修改
+- `tests/QmlPerfBenchmark.cpp`（新增）— 三通道基准（Widgets Binding / QML 声明式绑定 / QmlMediatorBridge），吞吐 + 延迟，实测 QML 声明式绑定略快于 Widgets。
+- `tests/CMakeLists.txt` — `MEDIATOR_ENABLE_QML` 门控内注册 QmlPerfBenchmark。
+- `docs/qml-perf-benchmark.md`（新增）— 基准方法、对比表、结论。
+- `core/model/LogEntry.h` — 增加 `#undef ERROR` 守卫，根治 windows.h ERROR 宏对 `LogLevel::ERROR` 的污染（QML+Widgets 混合翻译单元不再需要 include 顺序规避）。
+- `demo/sinewave/main_dual.cpp` — 更新注释（宏冲突已根治，include 顺序仅为可读性）。
+- 模板 `framework-template/` 与 `framework-template-qml/` — 同步 LogEntry.h。
+
+### 验证
+- MediatorCore/MediatorLogging 编译通过。
+- 基准实测（Release / Qt 5.15.2）：Widgets 393k 条/s、QML 476k 条/s、Bridge 434k 条/s；端到端延迟 ~95-120μs p50。
+- `docs/qml-extension-verification.md` §8 遗留项标记已解决。
+
 ## 2026-08-13（审查修复 2）
 
 ### 变更范围
