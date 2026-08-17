@@ -19,6 +19,14 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation,
                         int role = Qt::DisplayRole) const override;
 
+    /*
+     * QML 桥接：把 data() 使用的角色映射为 QML 可访问的属性名。
+     *
+     * 说明：QAbstractItemModel 基类默认只映射 Qt::DisplayRole→"display"，
+     * 不重写则 QML ListView delegate 无法访问前景色/字体等角色。
+     */
+    QHash<int, QByteArray> roleNames() const override;
+
     void setLogEntries(const QList<LogEntry>& entries);
 
 private:

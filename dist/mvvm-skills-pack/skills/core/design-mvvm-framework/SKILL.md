@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: design-mvvm-framework
 description: "Use when planning a MediatorCore/MediatorRuntime/MediatorBinding MVVM feature, new program, complex requirement, or cross-layer change; 用于拆分 Model/ViewModel/View/Bootstrapper 职责、规划 tag 流、启动关系和专项 skill 调用顺序。"
 ---
@@ -29,15 +29,40 @@ description: "Use when planning a MediatorCore/MediatorRuntime/MediatorBinding M
 
 ## 分流规则
 
-单层小改：
+### View 技术栈分流（跨层功能前先决策）
+
+跨层功能开始前，先明确 View 技术栈（QML 还是 Widgets），再选择对应 skill 序列：
+
+- 新项目：目标平台支持则推荐 QML。声明式 UI 与 MVVM 的 ViewModel 属性绑定天然契合，减少手动绑定胶水代码。
+- 现有 Widgets 项目：保持 Widgets；若需渐进迁移到 QML，走 `$refactor-to-mvvm-project` 分阶段进行，避免一次性大爆炸式重写。
+
+决策要点：
+- 声明式 UI 需求：界面含复杂列表、动画、状态切换 → 优先 QML。
+- 性能要求：资源受限（嵌入式）需评估 QML 渲染开销；强实时、轻量场景 Widgets 更稳。
+- 团队熟悉度：Widgets/QSS 经验为主 → Widgets；QML/JS 经验为主 → QML。
+- 目标平台：桌面优先 Widgets（生态成熟稳定）；嵌入式/触摸屏优先 QML。
+
+### 单层小改
+
+Widgets 分支：
 - 只改 View：使用 `$write-view`。
+- 只改样式：使用 `$write-view-style`。
+
+QML 分支：
+- 只改 View：使用 `$write-qml-view`。
+- 只改绑定：使用 `$design-qml-binding`。
+- 只改样式：使用 `$write-qml-style`。
+
+通用（与 View 技术栈无关）：
 - 只改 ViewModel：使用 `$write-viewmodel`。
 - 只改 Model：使用 `$write-model`。
 - 只改启动顺序：使用 `$write-app-bootstrapper`。
 - 只改 Policy：使用 `$design-mediator-policy`。
 - 只改 tag 或自定义类型：使用 `$design-mediator-message`。
 
-跨层功能推荐顺序：
+### 跨层功能推荐顺序
+
+Widgets 路径：
 1. `$design-mvvm-framework`
 2. `$design-mediator-message`
 3. `$design-mediator-policy`
@@ -45,7 +70,20 @@ description: "Use when planning a MediatorCore/MediatorRuntime/MediatorBinding M
 5. `$write-model`
 6. `$write-viewmodel`
 7. `$write-view`
-8. 验证与总结自查
+8. `$write-view-style`
+9. 验证与总结自查
+
+QML 路径：
+1. `$design-mvvm-framework`
+2. `$design-mediator-message`
+3. `$design-mediator-policy`
+4. `$write-app-bootstrapper`（QML 引擎路径，如涉及启动或全局注册）
+5. `$write-model`
+6. `$write-viewmodel`（含 QML 注册指导）
+7. `$write-qml-view`
+8. `$design-qml-binding`
+9. `$write-qml-style`
+10. 验证与总结自查
 
 ## 不负责
 
@@ -55,6 +93,7 @@ description: "Use when planning a MediatorCore/MediatorRuntime/MediatorBinding M
 
 ## 自查清单
 
+- [ ] 是否明确 View 技术栈（QML/Widgets）并分流到对应 skill。
 - [ ] 是否判断单层小改还是跨层功能。
 - [ ] 是否定义可验证目标。
 - [ ] 是否列出组件职责。

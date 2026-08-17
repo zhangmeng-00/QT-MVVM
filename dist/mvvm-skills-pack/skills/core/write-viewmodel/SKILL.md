@@ -181,6 +181,49 @@ void MainViewModel::setStatus(const QString& status)
 }
 ```
 
+## QML 注册与调用（可选）
+
+若项目使用 Qt Quick/QML View 而非 Qt Widgets View，ViewModel 必须暴露给 QML 引擎才能被 QML 文件实例化和绑定。
+
+### 注册：main.cpp 中调用注册宏
+
+Qt5.15 下 QML 类型注册的唯一正确方式是运行时显式 `qmlRegisterType<T>()`。框架在 `ext/qml/QmlViewModelRegistration.h` 提供了薄封装宏 `MEDIATOR_REGISTER_QML_VIEWMODEL(ClassName, Uri, Major, Minor, QmlName)`，在 `main.cpp` 中调用，且必须早于 `QQmlApplicationEngine::load()`：
+
+```cpp
+// main.cpp —— 必须在 QQmlApplicationEngine::load() 之前调用
+#include "QmlViewModelRegistration.h"
+#include "SineViewModel.h"
+
+MEDIATOR_REGISTER_QML_VIEWMODEL(SineViewModel, "MyFramework.Qml", 1, 0, "SineViewModel");
+
+QQmlApplicationEngine engine;
+engine.load(QUrl("qrc:/main.qml"));
+```
+
+注册后，QML 侧 `import MyFramework.Qml 1.0` 即可实例化 `SineViewModel`。
+
+### 为什么不用 QML_ELEMENT
+
+- Qt5.15 中 `QML_ELEMENT` 只是展开为 `Q_CLASSINFO("QML.Element", "auto")` 的死代码宏，它依赖 Qt6 新增的 `qmltyperegistrar` 编译期扫描工具自动生成 qmltypes 注册链，Qt5.15 没有这条链路。
+- `qt_add_qml_module` 是 Qt6 的 CMake API，Qt5.15 的 CMake 侧不存在。
+- **Qt6 升级路径**（未来）：ViewModel 类声明处加 `QML_ELEMENT`（或 `QML_NAMED_ELEMENT(QmlName)`），CMake 中用 `qt_add_qml_module` 声明 URI 与版本，然后删除 main.cpp 中的注册宏调用。
+
+### QML 侧消费
+
+QML View 中声明 ViewModel 属性并做声明式绑定（QML 侧完整写法见 `write-qml-view`）：
+
+- 声明：`property SineViewModel vm: SineViewModel {}`
+- 绑定：`text: vm.status`（声明式绑定，无需 `Binding::BindProperty`——那是 Widgets 机制）
+
+### 事件语义方法
+
+QML 路径的事件入口用语义方法，而非 `onClicked(senderId)`：
+
+- ViewModel 提供 `Q_INVOKABLE` 语义方法（`BaseViewModel` 已内置 `start()` / `stop()`），QML 侧直接 `onClicked: vm.start()`。
+- `onClicked(senderId)` 是 Widgets convention——多个控件共用一个统一入口、靠 senderId 区分来源；QML 每个控件自带 signal handler，来源天然隔离，不需要 senderId 间接层。
+
+**注意**：`Q_INVOKABLE` 方法不能带默认参数——QML 通过 `invokeMethod` 调用时会忽略 C++ 默认参数。语义方法要么无参数（如 `start()`），要么在 QML 调用时显式传全部参数。
+
 ## 不负责
 
 - 不创建控件。
@@ -201,3 +244,5 @@ void MainViewModel::setStatus(const QString& status)
 - [ ] 私有 handler 第一行是否 `LOG_DEBUG`。
 - [ ] 是否没有直接调用 Model/View。
 - [ ] 是否遵循 tag/type/Policy 契约。
+- [ ] QML 路径是否用 `qmlRegisterType`/`MEDIATOR_REGISTER_QML_VIEWMODEL` 注册（而非 `QML_ELEMENT`）。
+- [ ] `Q_INVOKABLE` 语义方法是否无默认参数。

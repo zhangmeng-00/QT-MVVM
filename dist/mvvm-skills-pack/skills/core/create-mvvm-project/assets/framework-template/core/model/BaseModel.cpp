@@ -1,4 +1,4 @@
-﻿#include "BaseModel.h"
+#include "BaseModel.h"
 
 #include <QMetaObject>
 #include <QDebug>
@@ -29,9 +29,8 @@ void BaseModel::Enqueue(const QString& tag, const QVariant& value)
     }
 
     // 如果 drain 还未排期，通过 QueuedConnection 调度一次
-    // 使用 atomic flag 避免竞态
-    if (!m_drainScheduled) {
-        m_drainScheduled = true;
+    // m_drainScheduled 为原子标志，锁外读改写安全（防止多线程同时排期重复 Drain）
+    if (!m_drainScheduled.exchange(true)) {
         QMetaObject::invokeMethod(
             this,
             [this]() {

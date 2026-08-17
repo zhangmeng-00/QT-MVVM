@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "ActorObserve.h"
 #include "IModel.h"
@@ -7,6 +7,7 @@
 #include <QMutex>
 #include <QList>
 #include <QPair>
+#include <atomic>
 #include <functional>
 #include <initializer_list>
 
@@ -96,7 +97,9 @@ private:
 private:
     QMutex m_queueMutex;
     QList<QPair<QString, QVariant>> m_queue;
-    bool m_drainScheduled = false;
+    // drain 排期标志：原子类型，Enqueue 可能在任意线程调用（如 Model 独立线程），
+    // 锁外读改写此标志必须原子，避免数据竞争（注释与实现一致）
+    std::atomic<bool> m_drainScheduled{false};
 
     QHash<QString, HandlerFunc> m_handlers;
 };

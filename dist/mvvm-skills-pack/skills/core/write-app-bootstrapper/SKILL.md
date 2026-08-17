@@ -51,6 +51,52 @@ description: "Use when writing or adjusting MediatorRuntime startup code: main.c
 - `RegisterCustomMetaTypes()` 或等价入口。
 - 启动顺序说明。
 
+## QML 应用启动（可选，MEDIATOR_ENABLE_QML=ON）
+
+当项目启用 QML 门控（顶层 `CMakeLists.txt` 中 `option(MEDIATOR_ENABLE_QML ... OFF)`，需显式置 ON）时，应用壳从 Widgets 切换为 QML 引擎驱动。
+
+- 应用壳使用 `QGuiApplication`（QML 路径不依赖 Qt Widgets）；仅当 Widgets+QML 混合（例如主窗口仍是 QWidget、局部嵌入 `QQuickWidget`）时才继续使用 `QApplication`。
+- ViewModel 通过 `MEDIATOR_REGISTER_QML_VIEWMODEL(ClassName, Uri, Major, Minor, QmlName)` 宏注册（`ext/qml/QmlViewModelRegistration.h`），**必须早于 `engine.load()`**，QML 侧才能用 `import Uri Major.Minor` + `QmlName` 实例化对应类型。
+- context 注入原则：`engine.rootContext()->setContextProperty()` **仅用于全局单例服务**（如 `AppContext`），不用于每 View 的 ViewModel——后者走 `qmlRegisterType` + QML 侧 `property` 声明按需实例化，避免污染全局命名空间。
+- `AppContext` 组件注册仍走 `ctx.AddComponent<T>()`，与 Widgets 路径完全一致，不因 QML 路径而改变。
+- 顶层 ViewModel 由 QML 文件创建并持有（对应"ViewModel 不由启动器创建"的规则），`main.cpp` 只负责类型注册与引擎加载。
+
+  ```cpp
+  #include <QGuiApplication>
+  #include <QQmlApplicationEngine>
+  #include <QUrl>
+  #include "AppContext.h"
+  #include "QmlViewModelRegistration.h"
+  #include "TemperatureViewModel.h"
+
+  int main(int argc, char* argv[])
+  {
+      QGuiApplication app(argc, argv);
+
+      auto& ctx = AppContext::instance();
+
+      // 注册顶层 Model / 服务（与 Widgets 路径一致）
+      auto* logModel = ctx.AddComponent<LogModel>(/* ... */);
+      auto* sensorModel = ctx.AddComponent<SensorModel>(/* ... */);
+
+      // 注册 QML ViewModel：必须早于 engine.load()
+      MEDIATOR_REGISTER_QML_VIEWMODEL(TemperatureViewModel,
+                                      "MyFramework.Qml", 1, 0,
+                                      "TemperatureViewModel");
+
+      QQmlApplicationEngine engine;
+
+      // setContextProperty 仅用于全局单例服务，不用于每 View 的 ViewModel
+      engine.rootContext()->setContextProperty("appContext", &ctx);
+
+      engine.load(QUrl(QStringLiteral("qrc:/main.qml")));
+      if (engine.rootObjects().isEmpty())
+          return -1; // QML 加载失败
+
+      return app.exec();
+  }
+  ```
+
 ## 不负责
 
 - 不创建 ViewModel。
@@ -66,3 +112,6 @@ description: "Use when writing or adjusting MediatorRuntime startup code: main.c
 - [ ] 自定义类型是否早于 Subscribe/Publish 注册。
 - [ ] Logger tag 是否设置清楚。
 - [ ] 顶层 View 是否由 main 创建。
+- [ ] （QML 路径）应用壳是否为 `QGuiApplication` + `QQmlApplicationEngine`（Widgets+QML 混合才用 `QApplication`）。
+- [ ] （QML 路径）ViewModel 是否通过 `MEDIATOR_REGISTER_QML_VIEWMODEL` 注册且早于 `engine.load()`。
+- [ ] （QML 路径）`setContextProperty` 是否仅用于全局单例服务（`AppContext`），未用于每 View 的 ViewModel。

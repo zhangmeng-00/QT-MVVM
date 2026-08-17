@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <QObject>
 #include <QDateTime>
 
@@ -23,6 +23,15 @@ public:
         Observe::Publish(tag, value);
     }
 
+    // ========== 语义事件入口（QML 推荐） ==========
+    // QML 声明式事件处理直接调用语义方法，无需 senderId 间接层。
+    // 注意：无默认参数——QML invokeMethod 忽略 C++ 默认参数。
+    Q_INVOKABLE virtual void start() {}
+    Q_INVOKABLE virtual void stop() {}
+
+    // ========== 统一事件入口（Widgets convention） ==========
+    // senderId 字符串路由为 Widgets signal/slot 映射设计；
+    // QML 声明式事件处理（每个控件的 onClicked 独立作用域）使用上面的语义方法。
     // ========== 按钮事件 ==========
     Q_INVOKABLE virtual void onClicked(const QString& senderId = QString()) {}
     Q_INVOKABLE virtual void onPressed(const QString& senderId = QString()) {}

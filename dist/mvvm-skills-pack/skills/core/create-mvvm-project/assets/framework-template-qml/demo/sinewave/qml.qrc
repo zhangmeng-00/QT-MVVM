@@ -1,0 +1,6 @@
+<RCC>
+    <!-- SineView.qml 以 qrc:/main.qml 别名打包，main.cpp 统一加载 qrc:/main.qml -->
+    <qresource prefix="/">
+        <file alias="main.qml">SineView.qml</file>
+    </qresource>
+</RCC>

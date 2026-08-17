@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Create a new MediatorCore MVVM project from the bundled framework template.
+Create a new Qt/C++ MVVM project from the bundled framework template.
 """
 
 from __future__ import annotations
@@ -21,12 +21,15 @@ def write_text_with_project_encoding(path: Path, text: str) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Create a MediatorCore MVVM project.")
+    parser = argparse.ArgumentParser(description="Create a Qt/C++ MVVM project.")
     parser.add_argument("--name", required=True, help="New project name.")
     parser.add_argument("--target", required=True, help="Target project directory.")
     parser.add_argument("--include-demo", action="store_true", help="Include demo programs.")
     parser.add_argument("--include-tests", action="store_true", help="Include tests.")
     parser.add_argument("--include-modbus", action="store_true", help="Include model/modbus reference code.")
+    # --qml：选择 QML 变体模板（framework-template-qml，Qt Quick 声明式 View）。
+    # 默认不传则使用 Widgets 模板（framework-template），保持历史行为不变。
+    parser.add_argument("--qml", action="store_true", help="Use the QML template variant (Qt Quick view layer).")
     parser.add_argument("--force", action="store_true", help="Allow writing into an existing empty directory.")
     return parser.parse_args()
 
@@ -111,7 +114,9 @@ def adjust_root_cmake(target: Path, args: argparse.Namespace) -> None:
 def main() -> None:
     args = parse_args()
     skill_root = Path(__file__).resolve().parents[1]
-    template_root = skill_root / "assets" / "framework-template"
+    # 模板变体选择：--qml 时使用 QML 变体（framework-template-qml），否则使用 Widgets 模板（framework-template）。
+    template_dir = "framework-template-qml" if args.qml else "framework-template"
+    template_root = skill_root / "assets" / template_dir
     target = Path(args.target).resolve()
 
     if not template_root.exists():
@@ -123,6 +128,8 @@ def main() -> None:
 
     print(f"created={target}")
     print(f"project_name={args.name}")
+    print(f"template={template_dir}")
+    print(f"use_qml={args.qml}")
     print(f"include_demo={args.include_demo}")
     print(f"include_tests={args.include_tests}")
     print(f"include_modbus={args.include_modbus}")

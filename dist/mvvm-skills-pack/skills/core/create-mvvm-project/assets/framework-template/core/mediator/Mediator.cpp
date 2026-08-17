@@ -1,4 +1,4 @@
-﻿#include "Mediator.h"
+#include "Mediator.h"
 #include <QDebug>
 #include <QMetaType>
 #include <QMutexLocker>
@@ -73,6 +73,38 @@ void Mediator::OnSubscribe(Observe* observer,
              << "tag:" << tag
              << "type:" << typeName
              << "policy:" << (policy->ShouldReplayLastValue() ? "Always(sticky)" : "Always");
+
+    /*
+     * Sticky replay（方案A：无订阅者缓存 + 新订阅者 replay）
+     * 仅当 policy 声明 replayLastValue（如 AlwaysPolicy(true)）时，
+     * 从 Mediator 层 state cache 读取历史值并投递给新订阅者；
+     * 保持 Topic 层职责不变（Topic::m_lastValue 为死缓存，不参与 replay）。
+     */
+    if (policy->ShouldReplayLastValue()) {
+        QVariant cached;
+        bool hasCached = false;
+        {
+            QMutexLocker locker(&m_mutex);
+            auto typeIt = m_stateCache.find(typeName);
+            if (typeIt != m_stateCache.end()) {
+                auto tagIt = typeIt->find(tag);
+                if (tagIt != typeIt->end()) {
+                    cached    = tagIt.value();
+                    hasCached = true;
+                }
+            }
+        }
+        if (hasCached) {
+            qDebug() << "[Mediator] Replay cached value to sticky subscriber"
+                     << "tag:" << tag << "value:" << cached;
+            // 与 Topic::Notify 一致：投递到订阅者所属线程，保证跨线程安全
+            QMetaObject::invokeMethod(
+                observer,
+                [observer, tag, cached]() { observer->OnDataReceived(tag, cached); },
+                Qt::QueuedConnection
+                );
+        }
+    }
 }
 
 /*
@@ -114,16 +146,21 @@ void Mediator::OnPublish(const QString& tag,
 {
     const QString typeName = value.typeName();
 
-    // Check for sticky subscriber first
-    auto topic = findTopic(typeName, tag);
-    if (!topic || !topic->HasSubscriber()) {
-        // No subscribers, cache the value as state
+    /*
+     * 方案A：无论有无订阅者，始终把最近值写入 state cache，
+     * 供晚订阅的 sticky 订阅者 replay。
+     * （旧实现只在无订阅者时写 cache，有订阅者时直接 Notify，
+     *   导致"有订阅者在场时发布"的最后值对后续晚订阅者不可见）
+     */
+    {
         QMutexLocker locker(&m_mutex);
         m_stateCache[typeName][tag] = value;
-        return;
     }
 
-    topic->Notify(value);
+    auto topic = findTopic(typeName, tag);
+    if (topic && topic->HasSubscriber()) {
+        topic->Notify(value);
+    }
 }
 
 std::shared_ptr<Topic> Mediator::findTopic(const QString& typeName,
