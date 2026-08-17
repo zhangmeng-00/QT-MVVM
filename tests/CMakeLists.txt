@@ -22,6 +22,24 @@ add_test(
         $<TARGET_FILE:TopicPolicyTests>
 )
 
+add_executable(BaseViewModelTests
+    BaseViewModelTests.cpp
+)
+
+target_link_libraries(BaseViewModelTests
+    PRIVATE
+        MediatorCore
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(
+    NAME BaseViewModelTests
+    COMMAND ${CMAKE_COMMAND} -E env
+        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+        $<TARGET_FILE:BaseViewModelTests>
+)
+
 add_executable(MediatorBenchmark
     MediatorBenchmark.cpp
 )
@@ -73,3 +91,71 @@ add_test(
         "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
         $<TARGET_FILE:ModbusModuleTests>
 )
+
+add_executable(SinewaveDemoTests
+    SinewaveDemoTests.cpp
+    ${CMAKE_SOURCE_DIR}/demo/sinewave/SineModel.cpp
+    ${CMAKE_SOURCE_DIR}/app/log/Logger.cpp
+)
+
+target_include_directories(SinewaveDemoTests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/demo/sinewave
+        ${CMAKE_SOURCE_DIR}/app/log
+)
+
+target_link_libraries(SinewaveDemoTests
+    PRIVATE
+        MediatorCore
+        MediatorLogging
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(
+    NAME SinewaveDemoTests
+    COMMAND ${CMAKE_COMMAND} -E env
+        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+        $<TARGET_FILE:SinewaveDemoTests>
+)
+
+add_executable(LogListViewModelTests
+    LogListViewModelTests.cpp
+)
+
+target_link_libraries(LogListViewModelTests
+    PRIVATE
+        MediatorLogging
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(
+    NAME LogListViewModelTests
+    COMMAND ${CMAKE_COMMAND} -E env
+        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+        $<TARGET_FILE:LogListViewModelTests>
+)
+
+# QmlMediatorBridgeTests 依赖 QML 门控：仅在 MEDIATOR_ENABLE_QML=ON 时构建，
+# 保证默认（纯 Widgets）构建零 Qml 依赖、零额外测试目标。
+if(MEDIATOR_ENABLE_QML)
+    add_executable(QmlMediatorBridgeTests
+        QmlMediatorBridgeTests.cpp
+    )
+
+    target_link_libraries(QmlMediatorBridgeTests
+        PRIVATE
+            MediatorQml
+            Qt${QT_VERSION_MAJOR}::Core
+            Qt${QT_VERSION_MAJOR}::Qml
+            Qt${QT_VERSION_MAJOR}::Test
+    )
+
+    add_test(
+        NAME QmlMediatorBridgeTests
+        COMMAND ${CMAKE_COMMAND} -E env
+            "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+            $<TARGET_FILE:QmlMediatorBridgeTests>
+    )
+endif()
