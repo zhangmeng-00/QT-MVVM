@@ -1,4 +1,4 @@
-﻿---
+---
 name: ui-ux-pro-max
 description: Use when UI/UX design work needs searchable guidance for product type, style, color, typography, landing structure, charts, accessibility, or stack-specific frontend recommendations.
 ---

@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: design-mediator-policy
 description: "Use when choosing or designing MediatorCore subscription policies such as AlwaysPolicy, AlwaysPolicy(true), ValueChangedPolicy, replay, median filter, average filter, throttle, debounce, or range filtering."
 ---

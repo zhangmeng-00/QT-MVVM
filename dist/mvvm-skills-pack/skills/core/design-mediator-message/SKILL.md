@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: design-mediator-message
 description: "Use when designing MediatorCore tags, Publish/Subscribe contracts, QVariant payload types, custom Qt metatype registration, Q_DECLARE_METATYPE, qRegisterMetaType<T>(), and Subscribe default value consistency."
 ---

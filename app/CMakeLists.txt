@@ -1,7 +1,7 @@
-# MediatorRuntime — 应用运行时基础设施
-# 包含：AppContext（Mediator 线程管理）、Logger（结构化日志）
+# MediatorRuntime - application runtime infrastructure
+# Contains: AppContext (Mediator thread management), Logger (structured logging)
 #
-# 依赖 MediatorCore + Qt5::Core
+# Depends on MediatorCore + Qt5::Core
 
 add_library(MediatorRuntime STATIC
     AppContext.h

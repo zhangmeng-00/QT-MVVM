@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: write-view-style
 description: "Use when writing or improving Qt QWidget/View QSS from a reference image, screenshot, UI style brief, ui-ux-pro-max, or design-taste-frontend output; creates scoped .qss for objectName and widget interaction states."
 ---

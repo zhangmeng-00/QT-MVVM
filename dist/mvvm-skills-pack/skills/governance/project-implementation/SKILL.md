@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: project-implementation
 description: "Use when implementing planned Qt/MVVM code, feature work, bug fixes, refactors, Model/ViewModel/View integration, or startup changes after specification and staged planning are complete."
 ---

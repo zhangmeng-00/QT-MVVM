@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: project-message-design
 description: "Use when a feature involves Mediator tags, Publish/Subscribe, QVariant payloads, Qt custom metatype registration, Policy/replay semantics, cross-module state, or event-flow design."
 ---

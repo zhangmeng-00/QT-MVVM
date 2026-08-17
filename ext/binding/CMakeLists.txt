@@ -1,7 +1,7 @@
-# MediatorBinding — UI 属性绑定库
-# 依赖 MediatorCore + Qt5::Widgets
+# MediatorBinding - UI property binding library
+# Depends on MediatorCore + Qt5::Widgets
 #
-# 用途：ViewModel Q_PROPERTY → View Q_PROPERTY 单向绑定
+# Purpose: ViewModel Q_PROPERTY -> View Q_PROPERTY one-way binding
 
 add_library(MediatorBinding STATIC
     Binding.h

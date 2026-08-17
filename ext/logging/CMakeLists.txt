@@ -1,7 +1,7 @@
-# MediatorLogging — 日志持久化 + 日志列表 UI 库
-# 依赖 MediatorCore + MediatorBinding + Qt5::Widgets + Qt5::Sql
+# MediatorLogging - log persistence + log list UI library
+# Depends on MediatorCore + MediatorBinding + Qt5::Widgets + Qt5::Sql
 #
-# 用途：通过 Mediator 订阅日志消息，持久化到 SQLite，并提供 UI 列表显示
+# Purpose: Subscribe to log messages via Mediator, persist to SQLite, provide UI list display
 
 add_library(MediatorLogging STATIC
     LogModel.h

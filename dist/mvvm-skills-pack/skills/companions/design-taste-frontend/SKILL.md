@@ -1,4 +1,4 @@
-﻿---
+---
 name: design-taste-frontend
 description: Use when designing or improving landing pages, portfolios, frontend screens, or redesigns that need strong visual taste, anti-template decisions, real design-system choices, audit-first redesign, and strict pre-flight UI quality checks.
 ---

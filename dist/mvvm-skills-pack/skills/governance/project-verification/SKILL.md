@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: project-verification
 description: "Use when a feature, bug fix, refactor stage, commit, or completion claim needs build, test, log, or behavior evidence before saying the Qt/MVVM task is done."
 ---

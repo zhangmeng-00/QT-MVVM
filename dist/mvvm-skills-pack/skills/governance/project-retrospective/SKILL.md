@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: project-retrospective
 description: "Use when the user corrects AI behavior, implementation needs rework, verification fails, architecture judgment was wrong, workflow was skipped, or lessons must be recorded in docs/常见问题.md."
 ---

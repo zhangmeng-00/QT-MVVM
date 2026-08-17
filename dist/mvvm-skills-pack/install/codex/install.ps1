@@ -18,6 +18,39 @@ if ([string]::IsNullOrWhiteSpace($Destination)) {
 
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 
+function Remove-LeadingUtf8Bom {
+    param(
+        [Parameter(Mandatory = $true)][string]$FilePath
+    )
+
+    $bytes = [System.IO.File]::ReadAllBytes($FilePath)
+    $offset = 0
+    while ($bytes.Length -ge ($offset + 3) -and
+        $bytes[$offset] -eq 0xEF -and
+        $bytes[$offset + 1] -eq 0xBB -and
+        $bytes[$offset + 2] -eq 0xBF) {
+        $offset += 3
+    }
+    if ($offset -gt 0) {
+        [System.IO.File]::WriteAllBytes($FilePath, $bytes[$offset..($bytes.Length - 1)])
+    }
+}
+
+function Normalize-InstalledSkill {
+    param(
+        [Parameter(Mandatory = $true)][string]$SkillPath
+    )
+
+    $skillFile = Join-Path $SkillPath "SKILL.md"
+    if (Test-Path -LiteralPath $skillFile) {
+        Remove-LeadingUtf8Bom -FilePath $skillFile
+    }
+    $agentFile = Join-Path $SkillPath "agents\openai.yaml"
+    if (Test-Path -LiteralPath $agentFile) {
+        Remove-LeadingUtf8Bom -FilePath $agentFile
+    }
+}
+
 function Copy-SkillGroup {
     param(
         [Parameter(Mandatory = $true)][string]$GroupPath
@@ -29,6 +62,7 @@ function Copy-SkillGroup {
 
     Get-ChildItem -LiteralPath $GroupPath -Directory | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination $Destination -Recurse -Force
+        Normalize-InstalledSkill -SkillPath (Join-Path $Destination $_.Name)
         Write-Host "Installed $($_.Name) -> $Destination"
     }
 }

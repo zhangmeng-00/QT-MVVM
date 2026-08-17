@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: project-planning
 description: "Use when a large-program task has more than three substantive steps, architecture decisions, cross-layer features, refactors, staged verification, or docs/todo.md planning requirements."
 ---

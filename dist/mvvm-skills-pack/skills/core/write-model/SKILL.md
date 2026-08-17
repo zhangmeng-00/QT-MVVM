@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: write-model
 description: "Use when implementing a MediatorCore BaseModel subclass for backend business logic, devices, data sources, timers, external APIs, tag-to-private-handler mapping, Publish output, child Model startup, lifecycle, and logging."
 ---

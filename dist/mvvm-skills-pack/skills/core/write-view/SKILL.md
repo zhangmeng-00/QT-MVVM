@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: write-view
 description: "Use when implementing a Qt QWidget/View layer that creates controls, layouts, nested child Views, its own ViewModel, Binding::BindProperty bindings, event forwarding, and stylesheet extension points without business logic."
 ---

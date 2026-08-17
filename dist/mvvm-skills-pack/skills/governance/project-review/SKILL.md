@@ -1,4 +1,4 @@
-﻿﻿---
+---
 name: project-review
 description: "Use when the user asks for review, a stage is complete, merge preparation is needed, or Codex must inspect architecture risks, missing tests, behavior regressions, or MVVM layering violations."
 ---
