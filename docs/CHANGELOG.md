@@ -1,5 +1,36 @@
 ﻿# 修改日志
 
+## 2026-08-13（审查修复 2）
+
+### 变更范围
+- 修复审查发现的 BaseModel 竞态隐患与 demo 硬依赖问题。
+
+### 主要修改
+- `core/model/BaseModel.h/.cpp` — `m_drainScheduled` 由普通 `bool` 改为 `std::atomic<bool>`，Enqueue 用 `exchange(true)` 原子排期，消除锁外读改写的潜在数据竞争（注释与实现一致）。
+- `CMakeLists.txt` — 新增 `MEDIATOR_BUILD_DEMOS` 门控（默认 ON 保持既有行为），关闭可跳过 demo 及其 Qt5::Charts 硬依赖。
+- `framework-template/` 与 `framework-template-qml/` — 同步 BaseModel.h/.cpp 改动。
+
+### 验证
+- MediatorCore/MediatorRuntime 编译通过；ctest 7/7 通过（无回归）。
+- `-DMEDIATOR_BUILD_DEMOS=OFF` 配置成功且无 Charts 依赖报错；恢复 ON 正常。
+- `verify_template_sync.py`：内容差异 0，退出码 0。
+
+## 2026-08-13（审查修复）
+
+### 变更范围
+- 代码审查（双轴：Standards + Spec，基点 9ed017c）后修复 QML 扩展相关问题。
+
+### 主要修改
+- `dist/mvvm-skills-pack/skills/core/write-qml-view/SKILL.md` — 修正 `connectObserve` 为 `ConnectObserve`（两处，防再生失效）。
+- `ext/qml/CMakeLists.txt` — 清理 `if(EXISTS QmlMediatorBridge.cpp)` 临时脚手架与过期注释（同步至 framework-template-qml）。
+- `dist/mvvm-skills-pack/skills/core/refactor-to-mvvm-project/SKILL.md` — 修正 QML 迁移指引：ViewModel 用 `MEDIATOR_REGISTER_QML_VIEWMODEL` 注册 + QML 属性声明实例化，明确不用 `setContextProperty` 注入 ViewModel（仅限全局单例服务）。
+- `docs/qml-extension-verification.md` — 修正测试计数（QmlMediatorBridgeTests/LogListViewModelTests 11→9）。
+
+### 验证
+- `verify_skill_templates.py`：10 通过 / 0 失败 / 1 跳过，退出码 0。
+- `verify_template_sync.py`：内容差异 0，退出码 0。
+- grep 确认：write-qml-view 无小写 `connectObserve` 残留；ext/qml/CMakeLists.txt 无 `if(EXISTS)` 残留；文档无 11/11 残留。
+
 ## 2026-08-13
 
 ### 变更范围
