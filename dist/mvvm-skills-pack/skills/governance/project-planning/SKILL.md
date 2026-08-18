@@ -12,9 +12,9 @@ description: "Use when a large-program task has more than three substantive step
 ## 必须调用
 
 - 架构或跨层功能：先用 `design-mvvm-framework`。
-- 从零创建：配合 `create-mvvm-project`。
+- 从零创建：配合 `create-mvvm-project`（QML 项目加 `--qml`）。
 - 现有项目重构：配合 `refactor-to-mvvm-project`。
-- 复杂任务：使用 Superpowers 计划流程。
+- 复杂任务：使用 `superpowers:writing-plans` 编写规格与分阶段计划。
 
 ## 计划格式
 
@@ -31,6 +31,11 @@ description: "Use when a large-program task has more than three substantive step
 - 验证方式。
 - 剩余风险记录位置。
 
+计划中必须写明：
+- 本阶段走 **Widgets 还是 QML** View 路径（决定调用 `write-view` 还是 `write-qml-view` / `design-qml-binding` / `write-qml-style`）。
+- 涉及 View 事件时，**EventIds 契约**（每个页面一份集中定义，Widgets/QML 复用，禁止裸字符串）。
+- 涉及 Mediator 消息时，**载荷类型选择**（Qt 基础类型 / QVariantMap / QVariantList / 自定义类型准入理由）。
+
 ## 禁止事项
 
 - 不得写“完成即可”这类不可检查计划。
@@ -43,4 +48,7 @@ description: "Use when a large-program task has more than three substantive step
 - [ ] 是否每一步都有验证方式。
 - [ ] 是否把跨层功能拆成多个闭环。
 - [ ] 是否记录需要调用的现有 skills。
+- [ ] 是否写明 Widgets/QML View 路径。
+- [ ] 是否写明 EventIds 契约（集中定义、无裸字符串）。
+- [ ] 是否写明消息载荷类型选择与自定义类型准入理由。
 - [ ] 是否在执行中更新勾选状态。

@@ -15,8 +15,10 @@ description: "Use when checking Qt MVVM layering, Model/ViewModel/View responsib
 - 现有项目重构：`refactor-to-mvvm-project`。
 - 写 Model：`write-model`。
 - 写 ViewModel：`write-viewmodel`。
-- 写 View：`write-view`。
-- 写样式：`write-view-style`。
+- 写 Widgets View：`write-view`。
+- 写 QML View：`write-qml-view`（配合 `design-qml-binding` 决策绑定模式）。
+- 写 QSS 样式：`write-view-style`。
+- 写 QML 样式：`write-qml-style`。
 
 ## 分层红线
 
@@ -32,6 +34,8 @@ description: "Use when checking Qt MVVM layering, Model/ViewModel/View responsib
 - ViewModel 不得持有 View 指针。
 - Bootstrapper 不得创建 ViewModel。
 - 不得用公共工具类偷偷承载业务规则。
+- **View 不得调用具体 ViewModel 子类的业务语义方法**（`start()` / `stop()` 等）：事件一律走 `BaseViewModel` 基类 `Q_INVOKABLE virtual` 虚方法，由子类 override 处理。
+- **禁止裸 senderId 字符串**：事件来源标识必须集中定义在 EventIds 契约中（C++ `SineViewEventIds::StartButton` / QML `SineViewEventIds.startButton`），不得在 `.cpp` / `.qml` 散落 `"startBtn"` 之类字面量；senderId 不是 Mediator tag。
 
 ## QML 分层红线
 
@@ -54,6 +58,8 @@ QML 路径与 Widgets 同源，额外三条红线：
 - [ ] 是否把用户事件经 ViewModel 转成命令。
 - [ ] 是否把业务逻辑从 View 移出。
 - [ ] 是否保持 Model 与 UI 无关。
+- [ ] 是否检查 View 未调用具体 VM 业务语义方法（只调 BaseViewModel 虚方法）。
+- [ ] 是否检查 senderId 未散落裸字符串（全部来自 EventIds 契约）。
 - [ ] 是否检查 QML Component 直接调用 Model。
 - [ ] 是否检查 QML/JS 承载业务逻辑。
 - [ ] 是否检查 QmlMediatorBridge 订阅业务 Topic。
