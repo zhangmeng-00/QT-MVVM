@@ -1,5 +1,13 @@
 ﻿# 修改日志
 
+## 2026-08-13（规格：View 事件契约与消息类型）
+
+### 变更范围
+- 新增 View 事件虚方法契约、senderId 集中管理与 Mediator 消息载荷类型规则规格。
+
+### 主要修改
+- `docs/superpowers/specs/2026-08-13-view-event-message-contract-design.md`（新增）— 定义事件/数据双通道边界、12 个 BaseViewModel 事件虚方法、senderId/EventIds 单源 C++/QML 实现、Qt 通用类型与 QVariantMap/QVariantList 优先级、自定义类型准入、Skills/模板/Demo 落实范围与验证标准。
+
 ## 2026-08-13（架构补：write-view 虚方法契约）
 
 ### 变更范围
