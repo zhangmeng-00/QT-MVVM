@@ -7,7 +7,7 @@ description: "Use when implementing a QML View layer (.qml file) with declarativ
 
 ## 职责
 
-编写 QML View 文件（.qml），负责控件、布局、子 View、声明式绑定、事件转发和样式接口。与 `write-view`（Qt Widgets）对应，但路径完全不同：View 是 `.qml` 文件而非 C++ 类，绑定用 QML 声明式绑定而非 `Binding::BindProperty`，事件用语义方法而非 senderId 统一入口。
+编写 QML View 文件（.qml），负责控件、布局、子 View、声明式绑定、事件转发和样式接口。与 `write-view`（Qt Widgets）对应，但路径完全不同：View 是 `.qml` 文件而非 C++ 类，绑定用 QML 声明式绑定而非 `Binding::BindProperty`，事件用 `BaseViewModel` 基类虚方法契约（`onClicked` 等）而非子类语义方法。
 
 ## View 类型
 
@@ -32,10 +32,11 @@ description: "Use when implementing a QML View layer (.qml file) with declarativ
 
 ## 规则
 
-- QML View 声明/引用自己的 ViewModel：`property SineViewModel vm: SineViewModel {}`。
+- QML View 声明/引用自己的 ViewModel：`property BaseViewModel vm: SineViewModel {}`（基类类型声明 + 子类实例化，View 只依赖基类契约，不依赖具体类型）。
 - ViewModel 通过 `AppContext::instance().ConnectObserve(vm)` 注册，可在 `Component.onCompleted` 中完成，也可由 C++ 侧统一注册。
 - 使用 QML 声明式绑定（`text: vm.temperature`），**不使用** `Binding::BindProperty`——那是 Widgets 的绑定机制，QML 引擎自带绑定求值。
-- 事件转发用语义方法：`onClicked: vm.start()`，**不用** `vm.onClicked("startBtn")` senderId 模式，那是 Widgets convention。
+- 事件通道用基类虚方法契约：`onClicked: vm.onClicked("startBtn")`，虚分派到子类 override；**不用** `vm.start()` 等子类语义方法——基类契约中不存在，View 依赖它就会耦合具体类型。
+- 数据通道用子类 Q_PROPERTY：`text: vm.status`、`points: vm.points`，属性声明在具体 ViewModel 子类。
 - `Q_INVOKABLE` 方法调用注意：QML 调用 `invokeMethod` 时忽略 C++ 默认参数，调用必须显式传全部参数（或方法本身不依赖默认参数）。
 - 预留 QML 样式接口（Material/Universal 主题、Palette、自定义样式文件），具体样式填充交给 `write-qml-style`。
 - 不写业务逻辑。
@@ -50,7 +51,7 @@ description: "Use when implementing a QML View layer (.qml file) with declarativ
 2. 根元素 + ViewModel 属性声明。
 3. 布局（anchors / Row / Column / Grid / StackView）。
 4. 绑定（声明式属性绑定）。
-5. 事件（语义方法转发）。
+5. 事件（基类虚方法转发）。
 6. 样式接口（主题 / Palette / 样式文件引用）。
 
 ## 绑定规则
@@ -62,16 +63,21 @@ description: "Use when implementing a QML View layer (.qml file) with declarativ
 
 ## 事件转发规则
 
-控件事件直接转发到 ViewModel 的语义方法：
+控件事件通过 `BaseViewModel` 基类虚方法契约转发到 ViewModel，虚分派到子类 override 后，由子类按 `senderId` 路由到不同命令：
 
 ```qml
 Button {
     text: "启动"
-    onClicked: vm.start()   // 语义方法，非 onClicked(senderId)
+    onClicked: vm.onClicked("startBtn")   // 基类虚方法契约，senderId 标识控件
 }
 ```
 
-为什么不复用 `onClicked(senderId)`：那是 Widgets 的 convention——多个控件共用一个统一入口，靠 senderId 区分来源。QML 每个控件自带 signal handler（`onClicked`、`onTextChanged`、`onValueChanged`），来源天然隔离，直接调用语义方法更简洁、可读性更高，也避免 ViewModel 出现 `if (senderId == "startBtn")` 式的分支。
+事件通道与数据通道分离：
+
+- **事件通道**：控件操作调用 `BaseViewModel` 基类虚方法（`onClicked` / `onValueChangedDouble` / `onTextChanged` 等），虚分派到具体子类 override。View 只依赖基类虚方法签名，不依赖具体 ViewModel 类型。
+- **数据通道**：View 通过 Q_PROPERTY 访问具体属性（`vm.status`、`vm.points`），属性声明在子类。
+
+`BaseViewModel` 内置 `Q_INVOKABLE virtual` 事件虚方法：`onClicked` / `onPressed` / `onReleased` / `onToggled` / `onStateChanged` / `onCurrentIndexChanged` / `onCurrentTextChanged` / `onValueChanged` / `onValueChangedDouble` / `onTextChanged` / `onTextEdited` / `onReturnPressed`。View 只调用这些虚方法，不调用子类自定义语义方法（如 `vm.start()`）——语义方法不在基类契约中，View 依赖它就会耦合具体类型，破坏 View 与 VM 的解耦。
 
 ## 样式接口规则
 
@@ -90,7 +96,9 @@ import MyFramework.Qml 1.0
 
 Item {
     id: root
-    property SineViewModel vm: SineViewModel {
+    // 基类类型声明 + 子类实例化：View 只依赖 BaseViewModel 虚方法契约，
+    // 数据属性（status/statusColor 等）通过 Q_PROPERTY 从子类读取
+    property BaseViewModel vm: SineViewModel {
         Component.onCompleted: {
             // 注册到 AppContext（若 C++ 侧未注册）
             // AppContext.instance().ConnectObserve(this)
@@ -104,7 +112,7 @@ Item {
 
     Button {
         text: "启动"
-        onClicked: vm.start()   // 语义方法，非 onClicked(senderId)
+        onClicked: vm.onClicked("startBtn")   // 基类虚方法契约，senderId 路由
     }
 }
 ```
@@ -113,10 +121,10 @@ Item {
 
 ## 自查清单
 
-- [ ] ViewModel 是否在 QML 中声明（`property XxxViewModel vm: XxxViewModel {}`）。
+- [ ] ViewModel 是否在 QML 中声明（`property BaseViewModel vm: SineViewModel {}`，基类类型 + 子类实例）。
 - [ ] ViewModel 是否注册到 AppContext（`Component.onCompleted` 或 C++ 侧）。
 - [ ] 绑定是否从 ViewModel 到 View，且用的是声明式绑定而非 `Binding::BindProperty`。
-- [ ] 事件是否用语义方法转发（`onClicked: vm.start()`），未出现 senderId 模式。
+- [ ] 事件是否用基类虚方法转发（`onClicked: vm.onClicked("startBtn")`），未出现 `vm.start()` 等子类语义方法。
 - [ ] 是否预留样式接口（Material/Universal / Palette / 样式文件）。
 - [ ] 是否没有业务逻辑和 Model 调用。
 - [ ] `Q_INVOKABLE` 调用是否显式传全参数，未依赖 C++ 默认参数。

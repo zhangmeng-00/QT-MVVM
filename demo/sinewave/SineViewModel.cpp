@@ -51,22 +51,6 @@ void SineViewModel::setSampleCount(int val)
     emit sampleCountChanged();
 }
 
-/*
- * start()/stop() —— QML View 语义事件入口
- * ------------------------------------------------------------------
- * 与 Widgets 版 onClicked("startBtn"/"stopBtn") 发布相同的命令，
- * 保证两个 View 轨对同一 ViewModel 的命令语义一致。
- */
-void SineViewModel::start()
-{
-    Publish("sine/cmd/start", QVariant(true));
-}
-
-void SineViewModel::stop()
-{
-    Publish("sine/cmd/stop", QVariant(true));
-}
-
 void SineViewModel::publishDefaults()
 {
     Publish("sine/cmd/frequency", QVariant(m_frequency));

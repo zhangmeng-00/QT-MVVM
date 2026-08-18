@@ -45,17 +45,10 @@ public:
     // 初始化时推送默认参数到 Model
     Q_INVOKABLE void publishDefaults();
 
-    /*
-     * 语义方法（QML View 调用入口）
-     * ------------------------------------------------------------------
-     * BaseViewModel 提供空实现的 start()/stop() 语义事件入口；
-     * 此处 override 为真正发布 sine/cmd/start|stop 命令，
-     * 使 QML 版 SineView 与 Widgets 版 SineView（onClicked senderId 路由）
-     * 双轨消费同一个 ViewModel，命令语义完全一致。
-     */
-    Q_INVOKABLE void start() override;
-    Q_INVOKABLE void stop() override;
-
+    // ===== View 输入事件（重写 BaseViewModel 虚方法契约） =====
+    // View 层（QML/Widgets）只调用 BaseViewModel 虚方法（onClicked 等），
+    // 此处 override 实现业务：senderId 路由到对应 sine/cmd/* 命令。
+    // 见 BaseViewModel.h「View 输入事件契约」注释。
 signals:
     void pointsChanged();
     void amplitudeChanged();

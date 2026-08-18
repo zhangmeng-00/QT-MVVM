@@ -15,7 +15,7 @@
 #include <QGroupBox>
 #include <QDebug>
 
-SineView::SineView(QWidget* parent, SineViewModel* externalViewModel)
+SineView::SineView(QWidget* parent, BaseViewModel* externalViewModel)
     : QWidget(parent)
     , m_viewModel(externalViewModel ? externalViewModel : new SineViewModel(this))
     , m_logListView(new LogListView(this))
@@ -41,12 +41,21 @@ SineView::SineView(QWidget* parent, SineViewModel* externalViewModel)
      */
     if (!externalViewModel) {
         AppContext::instance().ConnectObserve(m_viewModel);
-        m_viewModel->publishDefaults();
+        // publishDefaults 为 SineViewModel 特有方法（数据通道留子类），经 qobject_cast 访问
+        if (auto* vm = qobject_cast<SineViewModel*>(m_viewModel)) {
+            vm->publishDefaults();
+        }
     }
 }
 
 SineView::~SineView()
 {
+}
+
+SineViewModel* SineView::viewModelAs() const
+{
+    // 数据通道：具体类型访问经 qobject_cast 安全转换（类型不符返回 nullptr）
+    return qobject_cast<SineViewModel*>(m_viewModel);
 }
 
 void SineView::setupUI()
@@ -172,46 +181,46 @@ void SineView::setupChart()
 
 void SineView::setupControls()
 {
-    // 滑块值变更 → 更新显示的 label + 触发 ViewModel
+    // 滑块值变更 → 更新显示的 label + 触发 ViewModel（事件通道：基类虚方法，虚分派到子类）
     QObject::connect(m_freqSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         m_freqLabel->setText(QString::number(val));
-        static_cast<BaseViewModel*>(m_viewModel)->onValueChangedDouble(static_cast<double>(val), "freqSlider");
+        m_viewModel->onValueChangedDouble(static_cast<double>(val), "freqSlider");
     });
 
     QObject::connect(m_ampSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         double amp = val / 10.0;
         m_ampLabel->setText(QString::number(amp, 'f', 1));
-        static_cast<BaseViewModel*>(m_viewModel)->onValueChangedDouble(amp, "ampSlider");
+        m_viewModel->onValueChangedDouble(amp, "ampSlider");
     });
 
     QObject::connect(m_phaseSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         m_phaseLabel->setText(QString::number(val));
-        static_cast<BaseViewModel*>(m_viewModel)->onValueChangedDouble(static_cast<double>(val), "phaseSlider");
+        m_viewModel->onValueChangedDouble(static_cast<double>(val), "phaseSlider");
     });
 
     QObject::connect(m_sampleSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         m_sampleLabel->setText(QString::number(val));
-        static_cast<BaseViewModel*>(m_viewModel)->onValueChanged(val, "sampleSlider");
+        m_viewModel->onValueChanged(val, "sampleSlider");
     });
 
-    // 按钮 → ViewModel
+    // 按钮 → ViewModel（事件通道：基类虚方法，虚分派到子类）
     QObject::connect(m_startBtn, &QPushButton::clicked,
                      this, [this]() {
-        static_cast<BaseViewModel*>(m_viewModel)->onClicked("startBtn");
+        m_viewModel->onClicked("startBtn");
     });
 
     QObject::connect(m_pauseBtn, &QPushButton::clicked,
                      this, [this]() {
-        static_cast<BaseViewModel*>(m_viewModel)->onClicked("pauseBtn");
+        m_viewModel->onClicked("pauseBtn");
     });
 
     QObject::connect(m_stopBtn, &QPushButton::clicked,
                      this, [this]() {
-        static_cast<BaseViewModel*>(m_viewModel)->onClicked("stopBtn");
+        m_viewModel->onClicked("stopBtn");
     });
 }
 
@@ -225,36 +234,48 @@ void SineView::setupBindings()
 
 void SineView::setupConnections()
 {
+    // 数据通道：SineViewModel 特有信号/属性需具体类型访问，
+    // 经 qobject_cast 局部变量获取（仅事件通道解耦，数据通道留子类）
+    auto* vm = qobject_cast<SineViewModel*>(m_viewModel);
+    if (!vm) {
+        return;
+    }
+
     // points 变更 → 重绘 chart
-    QObject::connect(m_viewModel, &SineViewModel::pointsChanged,
+    QObject::connect(vm, &SineViewModel::pointsChanged,
                      this, &SineView::updateChartFromPoints);
 
     // status 变更 → 更新 label 颜色
-    QObject::connect(m_viewModel, &SineViewModel::statusColorChanged,
-                     this, [this]() {
-        QColor c = m_viewModel->statusColor();
+    QObject::connect(vm, &SineViewModel::statusColorChanged,
+                     this, [this, vm]() {
+        QColor c = vm->statusColor();
         m_statusLabel->setStyleSheet(
             QString("font-size: 14px; font-weight: bold; color: %1;")
                 .arg(c.name()));
     });
 
     // amplitude 变更 → 更新 Y 轴范围
-    QObject::connect(m_viewModel, &SineViewModel::amplitudeChanged,
-                     this, [this]() {
-        double amp = m_viewModel->amplitude();
+    QObject::connect(vm, &SineViewModel::amplitudeChanged,
+                     this, [this, vm]() {
+        double amp = vm->amplitude();
         m_axisY->setRange(-amp * 1.2, amp * 1.2);
     });
 
     // 初始状态
     m_statusLabel->setStyleSheet(
         QString("font-size: 14px; font-weight: bold; color: %1;")
-            .arg(m_viewModel->statusColor().name()));
-    m_statusLabel->setText(m_viewModel->status());
+            .arg(vm->statusColor().name()));
+    m_statusLabel->setText(vm->status());
 }
 
 void SineView::updateChartFromPoints()
 {
-    QVariantList points = m_viewModel->points();
+    // 数据通道：points() 为 SineViewModel 特有属性，经 qobject_cast 访问
+    auto* vm = qobject_cast<SineViewModel*>(m_viewModel);
+    if (!vm) {
+        return;
+    }
+    QVariantList points = vm->points();
     m_series->clear();
 
     if (points.isEmpty()) {

@@ -20,9 +20,9 @@
  *
  * 自动验证时间线（写入 sinewave_dual_verify.log 供无头环境取证）：
  *   t=0s  启动：两窗口已显示，status=stopped
- *   t=1s  sharedVm.start() → 两窗口应同步进入 running 并开始绘制
+ *   t=1s  sharedVm.onClicked("startBtn") → 两窗口应同步进入 running 并开始绘制
  *   t=4s  快照1：status=running 且 points>0 → 两窗口显示同一波形
- *   t=7s  sharedVm.stop()  → 两窗口应同步停止
+ *   t=7s  sharedVm.onClicked("stopBtn")  → 两窗口应同步停止
  *   t=8s  快照2：status=stopped → 同步停止、无串扰
  *   （进程保持存活，供人工目视与外部 kill 冒烟）
  *
@@ -147,8 +147,9 @@ int main(int argc, char* argv[])
                        .arg(sharedVm->points().size()));
 
     QTimer::singleShot(1000, [sharedVm]() {
-        sharedVm->start();   // 与 Widgets onClicked("startBtn") 发布相同命令
-        writeVerifyLog(QStringLiteral("sharedVm.start() invoked"));
+        // 经基类虚方法契约驱动（与 Widgets 按钮事件同通道；onClicked 在子类为 protected）
+        static_cast<BaseViewModel*>(sharedVm)->onClicked("startBtn");
+        writeVerifyLog(QStringLiteral("sharedVm.onClicked(startBtn) invoked"));
     });
 
     QTimer::singleShot(4000, [sharedVm]() {
@@ -158,8 +159,8 @@ int main(int argc, char* argv[])
     });
 
     QTimer::singleShot(7000, [sharedVm]() {
-        sharedVm->stop();    // 双 View 应同步停止
-        writeVerifyLog(QStringLiteral("sharedVm.stop() invoked"));
+        static_cast<BaseViewModel*>(sharedVm)->onClicked("stopBtn");    // 双 View 应同步停止
+        writeVerifyLog(QStringLiteral("sharedVm.onClicked(stopBtn) invoked"));
     });
 
     QTimer::singleShot(8000, [sharedVm]() {

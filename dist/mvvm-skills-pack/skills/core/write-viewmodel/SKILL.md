@@ -39,7 +39,7 @@ description: "Use when implementing a MediatorCore BaseViewModel subclass for UI
 - `ObserveData(tag, value)` 用 `if (tag == "...")` 分派到私有 handler（或直接处理）。
 - 分派逻辑只做转发，不写业务逻辑、状态转换或分支判断。
 - 订阅 Model 状态，在 handler 中更新 ViewModel 状态。
-- 用户事件入口只转换为 `Publish()` 命令 tag。
+- 用户事件入口只转换为 `Publish()` 命令 tag，通过重写 `BaseViewModel` 虚方法实现（`onClicked` / `onValueChangedDouble` 等），按 `senderId` 路由到不同命令。
 - 不直接调用 Model。
 - 不创建或操作 View 控件。
 - 不执行设备、数据库或长耗时业务。
@@ -78,11 +78,14 @@ Q_PROPERTY(QString status READ status NOTIFY statusChanged)
 
 ## 用户事件规则
 
-用户事件入口：
+用户事件入口通过重写 `BaseViewModel` 基类虚方法实现（`onClicked` / `onValueChangedDouble` / `onTextChanged` 等），View 只依赖基类虚方法契约，不依赖具体 ViewModel 类型：
+
+- 重写对应虚方法，按 `senderId` 参数路由到不同命令。
 - 将按钮、滑块、输入事件转换为命令 tag。
 - 可更新必要的本地 UI 状态。
 - 使用 `Publish()` 发命令。
 - 不直接调用 Model。
+- 不新增 `start()` / `stop()` 等子类语义方法——View 依赖基类契约，新增语义方法会破坏 View 与具体 VM 的解耦。
 
 ## 订阅 handler 规则
 
@@ -166,7 +169,7 @@ void MainViewModel::handleBusinessStatus(const QVariant& value)
 
 void MainViewModel::onClicked(const QString& senderId)
 {
-    if (senderId == "startButton") {
+    if (senderId == "startBtn") {
         Publish("business/cmd/start", QVariant(true));
     }
 }
@@ -192,8 +195,12 @@ Qt5.15 下 QML 类型注册的唯一正确方式是运行时显式 `qmlRegisterT
 ```cpp
 // main.cpp —— 必须在 QQmlApplicationEngine::load() 之前调用
 #include "QmlViewModelRegistration.h"
+#include "BaseViewModel.h"
 #include "SineViewModel.h"
 
+// 先注册基类 BaseViewModel（QML 中 `property BaseViewModel vm` 需要该类型可见，
+// 才能接受 SineViewModel 实例），再注册子类 SineViewModel（可实例化，作为 vm 的实际实例）
+MEDIATOR_REGISTER_QML_VIEWMODEL(BaseViewModel, "MyFramework.Qml", 1, 0, "BaseViewModel");
 MEDIATOR_REGISTER_QML_VIEWMODEL(SineViewModel, "MyFramework.Qml", 1, 0, "SineViewModel");
 
 QQmlApplicationEngine engine;
@@ -212,17 +219,31 @@ engine.load(QUrl("qrc:/main.qml"));
 
 QML View 中声明 ViewModel 属性并做声明式绑定（QML 侧完整写法见 `write-qml-view`）：
 
-- 声明：`property SineViewModel vm: SineViewModel {}`
+- 声明：`property BaseViewModel vm: SineViewModel {}`（基类类型声明 + 子类实例化，View 不依赖具体类型）
 - 绑定：`text: vm.status`（声明式绑定，无需 `Binding::BindProperty`——那是 Widgets 机制）
+- 事件：`onClicked: vm.onClicked("startBtn")`（基类虚方法契约）
 
-### 事件语义方法
+### 事件虚方法契约
 
-QML 路径的事件入口用语义方法，而非 `onClicked(senderId)`：
+QML 路径的事件入口用基类虚方法契约，而非子类自定义语义方法：
 
-- ViewModel 提供 `Q_INVOKABLE` 语义方法（`BaseViewModel` 已内置 `start()` / `stop()`），QML 侧直接 `onClicked: vm.start()`。
-- `onClicked(senderId)` 是 Widgets convention——多个控件共用一个统一入口、靠 senderId 区分来源；QML 每个控件自带 signal handler，来源天然隔离，不需要 senderId 间接层。
+- View 的控件操作调用 `BaseViewModel` 基类虚方法（`vm.onClicked("startBtn")` 等），虚分派到子类 override；
+- ViewModel 重写对应虚方法，按 `senderId` 路由到不同命令：
 
-**注意**：`Q_INVOKABLE` 方法不能带默认参数——QML 通过 `invokeMethod` 调用时会忽略 C++ 默认参数。语义方法要么无参数（如 `start()`），要么在 QML 调用时显式传全部参数。
+```cpp
+void SineViewModel::onClicked(const QString& senderId)
+{
+    if (senderId == "startBtn") {
+        Publish("sine/cmd/start", QVariant(true));
+    } else if (senderId == "stopBtn") {
+        Publish("sine/cmd/stop", QVariant(true));
+    }
+}
+```
+
+- `BaseViewModel` 内置 `Q_INVOKABLE virtual` 事件虚方法：`onClicked` / `onPressed` / `onReleased` / `onToggled` / `onStateChanged` / `onCurrentIndexChanged` / `onCurrentTextChanged` / `onValueChanged` / `onValueChangedDouble` / `onTextChanged` / `onTextEdited` / `onReturnPressed`。子类按需 override，不新增 `start()` / `stop()` 等语义方法——View 只依赖基类契约，新增语义方法会破坏 View 与具体 VM 的解耦。
+
+**注意**：虚方法均无默认参数依赖——QML 通过 `invokeMethod` 调用时会忽略 C++ 默认参数，调用方必须显式传全部参数（senderId 等）。
 
 ## 不负责
 
@@ -239,10 +260,10 @@ QML 路径的事件入口用语义方法，而非 `onClicked(senderId)`：
 - [ ] `SetupSubscriptions()` 是否只包含 `Subscribe(...)`。
 - [ ] `ObserveData()` 是否只用 `if (tag == "...")` 分派到私有 handler。
 - [ ] 分派语句是否只转发、不写业务逻辑。
-- [ ] 用户事件是否只 Publish 命令 tag。
+- [ ] 用户事件是否通过重写基类虚方法（`onClicked` 等）实现，按 `senderId` 路由，只 Publish 命令 tag。
 - [ ] 订阅 handler 是否更新 ViewModel 状态而非 View。
 - [ ] 私有 handler 第一行是否 `LOG_DEBUG`。
 - [ ] 是否没有直接调用 Model/View。
 - [ ] 是否遵循 tag/type/Policy 契约。
-- [ ] QML 路径是否用 `qmlRegisterType`/`MEDIATOR_REGISTER_QML_VIEWMODEL` 注册（而非 `QML_ELEMENT`）。
-- [ ] `Q_INVOKABLE` 语义方法是否无默认参数。
+- [ ] QML 路径是否用 `qmlRegisterType`/`MEDIATOR_REGISTER_QML_VIEWMODEL` 注册（而非 `QML_ELEMENT`），且基类 `BaseViewModel` 与子类都注册。
+- [ ] 重写的虚方法是否无默认参数依赖（QML 调用需显式传全参数）。

@@ -23,15 +23,19 @@ public:
         Observe::Publish(tag, value);
     }
 
-    // ========== 语义事件入口（QML 推荐） ==========
-    // QML 声明式事件处理直接调用语义方法，无需 senderId 间接层。
-    // 注意：无默认参数——QML invokeMethod 忽略 C++ 默认参数。
-    Q_INVOKABLE virtual void start() {}
-    Q_INVOKABLE virtual void stop() {}
-
-    // ========== 统一事件入口（Widgets convention） ==========
-    // senderId 字符串路由为 Widgets signal/slot 映射设计；
-    // QML 声明式事件处理（每个控件的 onClicked 独立作用域）使用上面的语义方法。
+    /*
+     * View 输入事件契约（虚方法）
+     * ============================================================
+     * View 层（QML 或 Widgets）只依赖本基类的虚方法契约与属性：
+     *   - 事件通道：View 的控件操作调用对应虚方法（onClicked 等），
+     *     由子类 override 实现业务（虚分派到具体 ViewModel）；
+     *   - 数据通道：View 通过 Q_PROPERTY 元对象访问具体属性
+     *     （属性声明在子类，见 QML `property: vm.xxx` 绑定）。
+     * 这样 View 不依赖具体 ViewModel 类型，实现 View 与 VM 解耦。
+     *
+     * 注意：所有虚方法均无默认参数依赖——QML invokeMethod 忽略 C++
+     * 默认参数，调用方必须显式传参（senderId 等）。
+     */
     // ========== 按钮事件 ==========
     Q_INVOKABLE virtual void onClicked(const QString& senderId = QString()) {}
     Q_INVOKABLE virtual void onPressed(const QString& senderId = QString()) {}

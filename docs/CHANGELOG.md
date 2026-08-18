@@ -1,5 +1,29 @@
 ﻿# 修改日志
 
+## 2026-08-13（架构：View 依赖倒置 + 消息类型原则）
+
+### 变更范围
+- View 与 ViewModel 解耦：View 只依赖 `BaseViewModel` 虚方法契约（事件通道），数据通道保留子类 Q_PROPERTY。
+- 消息载荷类型原则：优先 Qt 通用类型，自定义类型为例外。
+
+### 主要修改
+- `core/viewmodel/BaseViewModel.h` — 移除 `start()/stop()` 语义方法，回归纯虚方法契约（12 个 `Q_INVOKABLE virtual` 事件虚方法），注释定义 View/VM 解耦边界。
+- `demo/sinewave/SineViewModel.h/.cpp` — 移除 start/stop override，保留 onClicked/onValueChanged* 虚方法重写。
+- `demo/sinewave/qml/SineView.qml` — `property BaseViewModel vm: SineViewModel {}`（基类类型声明）+ `onClicked("startBtn")` 虚方法调用。
+- `demo/sinewave/qml/main_qml.cpp` — 注册 BaseViewModel + SineViewModel 两类型；移除 publishDefaults 具体类型依赖。
+- `demo/sinewave/SineView.h/.cpp` — `m_viewModel` 改 `BaseViewModel*`；事件走虚方法（去除 static_cast）；数据经局部 `qobject_cast<SineViewModel*>`（数据通道留子类）。
+- `demo/sinewave/main_dual.cpp` — 双视图 harness 改用 `onClicked("startBtn")` 虚方法契约。
+- `dist/mvvm-skills-pack/skills/core/design-mediator-message/SKILL.md` — 新增「类型选择原则」：优先 Qt 通用类型（bool/int/double/QString/QColor/QVariantList/QVariantMap），自定义类型仅必要例外（含准入条件）。
+- `dist/mvvm-skills-pack/skills/core/write-qml-view/SKILL.md`、`write-viewmodel/SKILL.md`、`design-qml-binding/SKILL.md` — 教法改为虚方法契约模式（删除 `vm.start()` 语义方法教法）。
+- `tests/BaseViewModelTests.cpp` — start/stop 用例改为 onClicked/onValueChangedDouble 虚分派用例（基类指针 invokeMethod → 子类 override）。
+- 模板 `framework-template{,-qml}/core/viewmodel/BaseViewModel.h` — 同步虚方法契约版本。
+
+### 验证
+- 全量构建通过（SinewaveDemo / SinewaveQmlDemo / SinewaveDualDemo）。
+- `ctest` 8/8 通过（含 BaseViewModelTests 虚分派用例 + QmlPerfBenchmark）。
+- `verify_skill_templates.py`：11 通过 / 0 失败；`verify_template_sync.py`：内容差异 0。
+- grep 确认：skills 无 `vm.start()` 教法残留（仅反面示例）；模板无 start/stop。
+
 ## 2026-08-13（修改说明）
 
 ### 变更范围

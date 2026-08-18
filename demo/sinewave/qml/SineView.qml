@@ -5,8 +5,16 @@
  *
  * 职责边界（QML View 层）：
  *   - 只做 UI：控件布局、声明式属性绑定、事件转发、图表绘制刷新
- *   - 不写业务逻辑：启动/停止通过 vm 语义方法委托给 ViewModel
+ *   - 不写业务逻辑：控件事件通过 BaseViewModel 虚方法契约委托给具体 VM
  *   - 不直接访问 Mediator / Model：数据只从 vm 的 Q_PROPERTY 单向流入
+ *
+ * 架构约束（View 只依赖 BaseViewModel 契约）：
+ *   - 事件通道：控件 onClicked 调用基类虚方法 vm.onClicked("startBtn")，
+ *     由虚分派路由到 SineViewModel::onClicked 实现业务（Publish sine/cmd/*）；
+ *   - 数据通道：vm.status / vm.points / vm.amplitude 等属性声明在子类
+ *     SineViewModel，QML 经属性名通过元对象系统访问，无需 C++ 类型信息；
+ *   - property 声明为 BaseViewModel 类型 + SineViewModel 实例化，
+ *     使 View 源码不依赖具体 VM 类型，实现 View 与 VM 解耦。
  *
  * 数据流：
  *   SineModel --Publish sine/point--> SineViewModel.ObserveData
@@ -28,10 +36,13 @@ Item {
 
     /*
      * ViewModel 实例（qmlRegisterType 注册的 SineViewModel）
+     * 声明为 BaseViewModel 基类类型：View 只依赖基类虚方法契约
+     * （onClicked 等事件通道），数据属性（status/points/amplitude）
+     * 保留在子类，经 QML 属性名访问。
      * 默认由 QML 引擎实例化；双视图 harness 场景下 C++ 侧可
      * 通过 setProperty("vm", sharedVm) 覆盖为共享实例。
      */
-    property SineViewModel vm: SineViewModel {}
+    property BaseViewModel vm: SineViewModel {}
 
     ColumnLayout {
         anchors.fill: parent
@@ -45,14 +56,15 @@ Item {
 
             Button {
                 text: "启动"
-                // 语义方法：VM Publish sine/cmd/start（对齐 Widgets onClicked("startBtn")）
-                onClicked: root.vm.start()
+                // 事件通道：调用基类虚方法 onClicked，虚分派到 SineViewModel::onClicked
+                // （对齐 Widgets 版 SineView::onStartClicked 的 onClicked("startBtn")）
+                onClicked: root.vm.onClicked("startBtn")
             }
 
             Button {
                 text: "停止"
-                // 语义方法：VM Publish sine/cmd/stop（对齐 Widgets onClicked("stopBtn")）
-                onClicked: root.vm.stop()
+                // 事件通道：调用基类虚方法 onClicked，虚分派到 SineViewModel::onClicked
+                onClicked: root.vm.onClicked("stopBtn")
             }
 
             Item { Layout.preferredWidth: 8; Layout.preferredHeight: 1 }
