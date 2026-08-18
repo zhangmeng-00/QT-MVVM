@@ -1,5 +1,7 @@
 ﻿# MVVM Skills Pack Manifest
 
+This package currently ships **12 core skills, 3 companion skills, and 8 governance skills** (see the tables below).
+
 ## Core Skills
 
 These skills are the MVVM framework series and should be installed together.
@@ -16,6 +18,8 @@ These skills are the MVVM framework series and should be installed together.
 | `write-viewmodel` | `write-viewmodel` | Write BaseViewModel subclasses with Q_PROPERTY UI state, command publishing, and tag-to-private-handler subscription mapping. |
 | `write-view` | `write-view` | Write Qt QWidget/View classes, layouts, child views, ViewModel creation, binding, events, and style interfaces. |
 | `write-view-style` | `write-view-style` | Write or optimize Qt QSS from reference images, screenshots, UI direction, or companion UI/UX skill output. |
+| `write-qml-view` | `write-qml-view` | Write Qt Quick/QML View files with declarative bindings, BaseViewModel virtual-method event forwarding, and style interfaces. |
+| `design-qml-binding` | `design-qml-binding` | Decide QML binding patterns: declarative property binding, Connections, C++ ViewModel registration, or QmlMediatorBridge for system services only. |
 
 ## Companion Skills
 
@@ -25,6 +29,7 @@ These skills are included because the MVVM series may call them for UI quality o
 | --- | --- | --- |
 | `ui-ux-pro-max` | `ui-ux-pro-max` | UI/UX design intelligence and searchable design guidance. |
 | `design-taste-frontend` | `design-taste-frontend` | Frontend taste and anti-template visual design guidance. |
+| `write-qml-style` | `write-qml-style` | Write or optimize QML theming with Material/Universal themes, Palette singletons, and custom control styles. |
 
 ## Governance Skills
 
@@ -64,7 +69,8 @@ The MVVM skills reference the Superpowers planning/spec workflow, but this packa
 
 - `README.md`: GitHub-ready package overview and install guide.
 - `LICENSE`: package license copied from the source repository.
-- `skills/core/create-mvvm-project/assets/framework-template/`: Qt framework template copied by `create-mvvm-project`.
+- `skills/core/create-mvvm-project/assets/framework-template/`: Qt Widgets framework template copied by `create-mvvm-project`.
+- `skills/core/create-mvvm-project/assets/framework-template-qml/`: Qt Quick/QML framework template copied by `create-mvvm-project --qml`.
 - `skills/core/create-mvvm-project/scripts/create_project.py`: project creation script.
 - `skills/core/refactor-to-mvvm-project/SKILL.md`: existing-project migration workflow.
 - `skills/governance/`: large-program AI constraint skills that orchestrate the core MVVM skills.

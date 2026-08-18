@@ -6,10 +6,10 @@
 
 ## 特性
 
-- 10 个核心 MVVM skills：覆盖新项目创建、旧项目重构、消息契约、Policy、启动器、Model、ViewModel、View、QSS。
+- 12 个核心 MVVM skills：覆盖新项目创建、旧项目重构、消息契约、Policy、启动器、Model、ViewModel、View（Widgets 与 QML 双轨）、QSS、QML 绑定设计。
 - 8 个 governance skills：约束大型程序从设计、计划、实现、验证、审查到复盘的完整流程。
-- 2 个可选 UI companion skills：用于 UI/UX 建议和视觉风格优化。
-- 内置 Qt/C++ MVVM 框架模板：`create-mvvm-project` 可复制 `assets/framework-template/` 创建新项目。
+- 3 个可选 UI companion skills：用于 UI/UX 建议、视觉风格优化和 QML 主题化。
+- 内置 Qt/C++ MVVM 框架模板（Widgets 与 QML 双变体）：`create-mvvm-project` 可复制 `assets/framework-template/` 创建 Widgets 项目，或加 `--qml` 复制 `assets/framework-template-qml/` 创建 QML 项目。
 - 多工具安装脚本：Codex、Claude Code、OpenCode 均可一键安装。
 
 ## 目录结构
@@ -155,6 +155,18 @@ $create-mvvm-project
 $design-mvvm-framework
 ```
 
+### 创建 QML 项目骨架
+
+```text
+$create-mvvm-project --qml
+```
+
+QML 变体模板为 `assets/framework-template-qml/`（`QGuiApplication` + `QQmlApplicationEngine`，ViewModel 经 `qmlRegisterType` 暴露，不含 `ext/binding/`）。创建完成后再使用：
+
+```text
+$design-mvvm-framework
+```
+
 ### 重构已有 Qt/C++ 项目
 
 ```text
@@ -163,7 +175,11 @@ $refactor-to-mvvm-project
 
 该 skill 会先审计旧项目，再分阶段迁移，避免一次性大爆炸式重写。
 
-### 新增一个跨层功能
+### Widgets 渐进迁移到 QML
+
+已有 Widgets 项目需要渐进迁移到 QML 时，走 `$refactor-to-mvvm-project`，按页面级替换或 `QQuickWidget` 混入方式分阶段进行，避免一次性全量重写；每页迁移后复用同一份 EventIds 与虚方法契约，Widgets 与 QML 可并存。
+
+### 新增一个跨层功能（Widgets）
 
 ```text
 $design-mvvm-framework
@@ -174,10 +190,40 @@ $write-viewmodel
 $write-view
 ```
 
+### 新增一个跨层功能（QML）
+
+```text
+$design-mvvm-framework
+$design-mediator-message
+$design-mediator-policy
+$write-app-bootstrapper
+$write-model
+$write-viewmodel
+$write-qml-view
+$design-qml-binding
+$write-qml-style
+$project-verification
+```
+
+QML 路径与 Widgets 同源：事件通道一律走 `BaseViewModel` 基类虚方法 + 集中定义的 EventIds，数据通道走具体 ViewModel 的 Q_PROPERTY 声明式绑定。
+
 ### 优化 Qt Widgets 样式
 
 ```text
 $write-view-style
+```
+
+可配合：
+
+```text
+$ui-ux-pro-max
+$design-taste-frontend
+```
+
+### 优化 QML 主题
+
+```text
+$write-qml-style
 ```
 
 可配合：
@@ -203,6 +249,8 @@ $design-taste-frontend
 | `write-viewmodel` | 编写 BaseViewModel、Q_PROPERTY、命令发布和状态订阅 |
 | `write-view` | 编写 QWidget/View、控件、绑定、事件转发和样式接口 |
 | `write-view-style` | 编写或优化 Qt QSS 样式表 |
+| `write-qml-view` | 编写 QML View（.qml）：声明式绑定、基类虚方法事件转发、样式接口 |
+| `design-qml-binding` | 决策 QML 绑定模式：声明式绑定 / Connections / C++ ViewModel / Bridge（仅系统服务） |
 
 ### Governance
 
@@ -223,6 +271,7 @@ $design-taste-frontend
 | --- | --- |
 | `ui-ux-pro-max` | UI/UX 搜索型设计建议 |
 | `design-taste-frontend` | 前端审美、反模板化和界面优化建议 |
+| `write-qml-style` | QML 主题化：Material/Universal、Palette 单例、自定义控件样式 |
 
 ## 核心架构约束
 
@@ -234,6 +283,18 @@ $design-taste-frontend
 - Model 不直接调用 View/ViewModel。
 - ViewModel 不直接调用 Model/View。
 - View 不写业务逻辑，不直接调用 Model。
+
+### View 事件契约（View → ViewModel 双通道）
+
+- **事件通道**：View（Widgets/QML）只调用 `BaseViewModel` 的 `Q_INVOKABLE virtual` 事件虚方法（`onClicked` / `onValueChanged` 等），由具体 ViewModel 子类 override 处理；禁止 View 调用 `start()` / `stop()` 等子类业务语义方法。
+- **数据通道**：具体 ViewModel 的 `Q_PROPERTY` / signal 单向流向 View；Widgets 连接子类特有 signal 或读取子类属性时，仅允许局部 `qobject_cast`，不得把成员重新定义为具体类型。
+- **senderId**：是 View 内部 UI 事件来源的稳定标识，不是 Mediator tag，也不是业务状态。必须集中定义在 EventIds 契约中（C++ `SineViewEventIds::StartButton` / QML `SineViewEventIds.startButton`），Widgets 与 QML 复用同一份定义，禁止在 `.cpp` / `.qml` 散落裸字符串。
+- **QML 红线**：QML View 不得直接调用 Model；QML/JS 不写业务逻辑；`QmlMediatorBridge` 仅限系统级服务（Logger / AppContext 白名单），业务 Topic 必须经 ViewModel 转发。
+
+### Mediator 消息载荷类型优先级
+
+- Qt 基础类型（`bool` / `int` / `double` / `QString` / `QColor` / `QByteArray`）→ `QVariantMap` → `QVariantList` → 自定义类型。
+- 自定义类型仅在通用类型无法清晰表达时准入，且必须 `Q_DECLARE_METATYPE`、必要时 `qRegisterMetaType<T>()`，并在消息契约中说明准入理由。
 - 自定义类型发布到 Mediator 前必须注册到 Qt 元对象系统。
 - `SetupSubscriptions()` 只做 `Subscribe(...)` 和 `RegisterHandlers({...})`。
 - `RegisterHandlers({...})` 只保留 tag 到私有 handler 的映射，lambda 只转发。
