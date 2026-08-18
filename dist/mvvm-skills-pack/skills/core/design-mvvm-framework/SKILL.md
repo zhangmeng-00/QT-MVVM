@@ -25,6 +25,8 @@ description: "Use when planning a MediatorCore/MediatorRuntime/MediatorBinding M
 - 组件职责表。
 - 专项 skill 调用顺序。
 - 是否需要 Superpowers 规格与计划。
+- **View 事件契约表**：每个页面的控件事件 → senderId（EventIds 常量，禁止裸字符串）→ 调用的 BaseViewModel 虚方法（`onClicked` / `onValueChanged` 等）→ 具体 ViewModel 子类 override 职责。
+- **消息载荷类型表**：tag → 发布方 → 订阅方 → QVariant 类型（按优先级：Qt 基础类型 → `QVariantMap` → `QVariantList` → 自定义类型）→ 自定义类型准入理由与注册位置。
 - 跨层自查清单。
 
 ## 分流规则
@@ -98,5 +100,7 @@ QML 路径：
 - [ ] 是否定义可验证目标。
 - [ ] 是否列出组件职责。
 - [ ] 是否决定 Message/Policy 是否需要专项设计。
+- [ ] 是否输出 View 事件契约表（事件/senderId/虚方法/override）。
+- [ ] 是否输出消息载荷类型表（含优先级与自定义类型准入理由）。
 - [ ] 是否明确专项 skill 调用顺序。
 - [ ] 是否避免越级调用和逆向调用。

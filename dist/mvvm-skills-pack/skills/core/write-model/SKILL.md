@@ -23,6 +23,7 @@ description: "Use when implementing a MediatorCore BaseModel subclass for backen
 - Model 可以启动子 Model，但必须通过 `AppContext` 或等价容器托管，并传递显式启动参数。
 - 遵循 `$design-mediator-message` 输出的 tag/type 契约。
 - 遵循 `$design-mediator-policy` 输出的 Policy 决策。
+- **Publish 载荷按类型优先级选择**：Qt 基础类型（`bool` / `int` / `double` / `QString` 等）→ `QVariantMap` → `QVariantList` → 自定义类型；示例优先用 `QVariant(false)`、`QVariant("running")`、`QVariantMap` 等通用类型，仅在契约明确要求时用自定义类型。
 
 ## 推荐输出
 
