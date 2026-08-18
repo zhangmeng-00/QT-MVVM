@@ -35,7 +35,7 @@ description: "Use when implementing a QML View layer (.qml file) with declarativ
 - QML View 声明/引用自己的 ViewModel：`property BaseViewModel vm: SineViewModel {}`（基类类型声明 + 子类实例化，View 只依赖基类契约，不依赖具体类型）。
 - ViewModel 通过 `AppContext::instance().ConnectObserve(vm)` 注册，可在 `Component.onCompleted` 中完成，也可由 C++ 侧统一注册。
 - 使用 QML 声明式绑定（`text: vm.temperature`），**不使用** `Binding::BindProperty`——那是 Widgets 的绑定机制，QML 引擎自带绑定求值。
-- 事件通道用基类虚方法契约：`onClicked: vm.onClicked("startBtn")`，虚分派到子类 override；**不用** `vm.start()` 等子类语义方法——基类契约中不存在，View 依赖它就会耦合具体类型。
+- 事件通道用基类虚方法契约：`onClicked: vm.onClicked(SineViewEventIds.startButton)`，虚分派到子类 override；**不用** `vm.start()` 等子类语义方法——基类契约中不存在，View 依赖它就会耦合具体类型。
 - 数据通道用子类 Q_PROPERTY：`text: vm.status`、`points: vm.points`，属性声明在具体 ViewModel 子类。
 - `Q_INVOKABLE` 方法调用注意：QML 调用 `invokeMethod` 时忽略 C++ 默认参数，调用必须显式传全部参数（或方法本身不依赖默认参数）。
 - 预留 QML 样式接口（Material/Universal 主题、Palette、自定义样式文件），具体样式填充交给 `write-qml-style`。
@@ -68,7 +68,7 @@ description: "Use when implementing a QML View layer (.qml file) with declarativ
 ```qml
 Button {
     text: "启动"
-    onClicked: vm.onClicked("startBtn")   // 基类虚方法契约，senderId 标识控件
+    onClicked: vm.onClicked(SineViewEventIds.startButton)   // 基类虚方法契约，senderId 标识控件
 }
 ```
 
@@ -78,6 +78,8 @@ Button {
 - **数据通道**：View 通过 Q_PROPERTY 访问具体属性（`vm.status`、`vm.points`），属性声明在子类。
 
 `BaseViewModel` 内置 `Q_INVOKABLE virtual` 事件虚方法：`onClicked` / `onPressed` / `onReleased` / `onToggled` / `onStateChanged` / `onCurrentIndexChanged` / `onCurrentTextChanged` / `onValueChanged` / `onValueChangedDouble` / `onTextChanged` / `onTextEdited` / `onReturnPressed`。View 只调用这些虚方法，不调用子类自定义语义方法（如 `vm.start()`）——语义方法不在基类契约中，View 依赖它就会耦合具体类型，破坏 View 与 VM 的解耦。
+
+senderId 一律取 **EventIds 单例**（如 `SineViewEventIds.startButton`）：该单例由 C++ 事件 ID 头文件（`SineViewEventIds.h`）作为唯一字符串来源，只读属性直接返回 C++ 常量；禁止在 QML 中散落裸字符串，禁止在 singleton 中重写一份字符串（防双源漂移）。
 
 ## 样式接口规则
 
@@ -112,7 +114,7 @@ Item {
 
     Button {
         text: "启动"
-        onClicked: vm.onClicked("startBtn")   // 基类虚方法契约，senderId 路由
+        onClicked: vm.onClicked(SineViewEventIds.startButton)   // 基类虚方法契约，senderId 路由
     }
 }
 ```
@@ -124,7 +126,8 @@ Item {
 - [ ] ViewModel 是否在 QML 中声明（`property BaseViewModel vm: SineViewModel {}`，基类类型 + 子类实例）。
 - [ ] ViewModel 是否注册到 AppContext（`Component.onCompleted` 或 C++ 侧）。
 - [ ] 绑定是否从 ViewModel 到 View，且用的是声明式绑定而非 `Binding::BindProperty`。
-- [ ] 事件是否用基类虚方法转发（`onClicked: vm.onClicked("startBtn")`），未出现 `vm.start()` 等子类语义方法。
+- [ ] 事件是否用基类虚方法转发（`onClicked: vm.onClicked(SineViewEventIds.startButton)`），未出现 `vm.start()` 等子类语义方法。
+- [ ] senderId 是否全部来自 EventIds 单例，QML 无裸字符串。
 - [ ] 是否预留样式接口（Material/Universal / Palette / 样式文件）。
 - [ ] 是否没有业务逻辑和 Model 调用。
 - [ ] `Q_INVOKABLE` 调用是否显式传全参数，未依赖 C++ 默认参数。

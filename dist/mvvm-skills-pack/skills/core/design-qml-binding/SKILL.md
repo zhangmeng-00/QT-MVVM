@@ -21,7 +21,7 @@ description: "Use when deciding QML binding patterns: declarative property bindi
 | 单属性显示 | 声明式绑定 `text: vm.x` | 最简洁，QML 原生 |
 | 需要格式化/条件 | 声明式绑定 + 表达式 | QML 绑定支持表达式 |
 | 多属性联动 | 声明式绑定 + Binding on | QML 原生 |
-| 事件 → 命令 | `onClicked: vm.onClicked("startBtn")` | 基类虚方法契约，虚分派到子类 |
+| 事件 → 命令 | `onClicked: vm.onClicked(SineViewEventIds.startButton)` | 基类虚方法契约，虚分派到子类 |
 | 状态 → UI 重绘 | Connections + UI-only 函数 | 命令式刷新（如 Chart） |
 | 复杂状态机 | C++ ViewModel + qmlRegisterType | 逻辑放 C++ |
 | 轻量只读（状态灯） | QmlMediatorBridge.subscribe | 免 C++ VM（仅系统服务） |
@@ -34,8 +34,9 @@ description: "Use when deciding QML binding patterns: declarative property bindi
 - 仅复杂状态逻辑写 C++ ViewModel：简单 UI 不写 C++ ViewModel，避免过度设计。
 - 简单只读 UI 可用 Bridge，但**仅限系统级服务**。
 - **QML 的 JS 不写业务逻辑**：JS 只做绑定/转发，不放业务判断、状态机、数据计算。
-- **不直接 publish 业务命令**：QML 通过 `vm.onClicked("startBtn")` 等基类虚方法转发，业务命令经 ViewModel 再 publish，不直接碰 Mediator。
+- **不直接 publish 业务命令**：QML 通过 `vm.onClicked(SineViewEventIds.startButton)` 等基类虚方法转发，业务命令经 ViewModel 再 publish，不直接碰 Mediator。
 - **Bridge 白名单约束**：QmlMediatorBridge 仅用于系统级服务（Logger/AppContext 等）；业务 Topic 必须经 ViewModel 中转，禁止直连。
+- **EventIds 必须来自 C++ 单源 QML singleton**：senderId 的唯一字符串来源是 C++ 头文件（如 `SineViewEventIds.h` 的 `inline const QString` 常量）；QML 侧通过对应只读属性的 QML singleton（`SineViewEventIds.startButton`）访问同一份常量，**禁止在 QML 或 singleton 中重写一份字符串**，防止双源漂移。裸字符串（如 `"startBtn"`）一律禁止。
 
 ## 信号连接 vs 声明式绑定对比
 
@@ -64,7 +65,8 @@ description: "Use when deciding QML binding patterns: declarative property bindi
 - [ ] 简单 UI 是否过度设计（不必要地写了 C++ ViewModel）。
 - [ ] 复杂 UI 是否把业务逻辑放进 QML JS（应放 C++ ViewModel/Model）。
 - [ ] Bridge 是否仅用于系统级服务（Logger/AppContext 等），业务 Topic 是否都经 ViewModel。
-- [ ] 事件是否用基类虚方法（`vm.onClicked("startBtn")`），而不是子类语义方法（`vm.start()`）。
+- [ ] 事件是否用基类虚方法（`vm.onClicked(SineViewEventIds.startButton)`），而不是子类语义方法（`vm.start()`）。
+- [ ] senderId 是否全部来自 C++ 单源 QML singleton（`SineViewEventIds`），QML 无重写字符串、无裸字面量。
 - [ ] QML 中 JS 是否只做绑定/转发，没有业务判断。
 
 ## 不负责

@@ -169,7 +169,7 @@ void MainViewModel::handleBusinessStatus(const QVariant& value)
 
 void MainViewModel::onClicked(const QString& senderId)
 {
-    if (senderId == "startBtn") {
+    if (senderId == SineViewEventIds::StartButton) {
         Publish("business/cmd/start", QVariant(true));
     }
 }
@@ -221,27 +221,28 @@ QML View 中声明 ViewModel 属性并做声明式绑定（QML 侧完整写法�
 
 - 声明：`property BaseViewModel vm: SineViewModel {}`（基类类型声明 + 子类实例化，View 不依赖具体类型）
 - 绑定：`text: vm.status`（声明式绑定，无需 `Binding::BindProperty`——那是 Widgets 机制）
-- 事件：`onClicked: vm.onClicked("startBtn")`（基类虚方法契约）
+- 事件：`onClicked: vm.onClicked(SineViewEventIds.startButton)`（基类虚方法契约）
 
 ### 事件虚方法契约
 
 QML 路径的事件入口用基类虚方法契约，而非子类自定义语义方法：
 
-- View 的控件操作调用 `BaseViewModel` 基类虚方法（`vm.onClicked("startBtn")` 等），虚分派到子类 override；
+- View 的控件操作调用 `BaseViewModel` 基类虚方法（`vm.onClicked(SineViewEventIds.startButton)` 等），虚分派到子类 override；
 - ViewModel 重写对应虚方法，按 `senderId` 路由到不同命令：
 
 ```cpp
 void SineViewModel::onClicked(const QString& senderId)
 {
-    if (senderId == "startBtn") {
+    if (senderId == SineViewEventIds::StartButton) {
         Publish("sine/cmd/start", QVariant(true));
-    } else if (senderId == "stopBtn") {
+    } else if (senderId == SineViewEventIds::StopButton) {
         Publish("sine/cmd/stop", QVariant(true));
     }
 }
 ```
 
 - `BaseViewModel` 内置 `Q_INVOKABLE virtual` 事件虚方法：`onClicked` / `onPressed` / `onReleased` / `onToggled` / `onStateChanged` / `onCurrentIndexChanged` / `onCurrentTextChanged` / `onValueChanged` / `onValueChangedDouble` / `onTextChanged` / `onTextEdited` / `onReturnPressed`。子类按需 override，不新增 `start()` / `stop()` 等语义方法——View 只依赖基类契约，新增语义方法会破坏 View 与具体 VM 的解耦。
+- override 内按 **EventIds 契约常量**比较 senderId（`SineViewEventIds::StartButton` 等），不比较裸字符串；senderId 不是 Mediator tag，业务命令按比较结果另行 `Publish`。
 
 **注意**：虚方法均无默认参数依赖——QML 通过 `invokeMethod` 调用时会忽略 C++ 默认参数，调用方必须显式传全部参数（senderId 等）。
 

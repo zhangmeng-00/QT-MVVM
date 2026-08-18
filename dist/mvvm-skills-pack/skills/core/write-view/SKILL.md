@@ -37,7 +37,7 @@ description: "Use when implementing a Qt QWidget/View layer that creates control
 - ViewModel 通过 `AppContext::instance().ConnectObserve(m_viewModel)` 注册。
 - View 可创建和嵌套子 View。
 - 使用 `Binding::BindProperty()` 做 ViewModel 属性到 View 控件属性的绑定（数据通道）。
-- **控件事件调用 `BaseViewModel` 虚方法**（`onClicked("startBtn")` / `onValueChangedDouble(value, "sliderId")` 等），虚分派到具体 ViewModel 子类 override；不直接调用子类自定义方法。
+- **控件事件调用 `BaseViewModel` 虚方法**（`onClicked(SineViewEventIds::StartButton)` / `onValueChangedDouble(value, SineViewEventIds::FrequencySlider)` 等），虚分派到具体 ViewModel 子类 override；不直接调用子类自定义方法。
 - 预留 Qt 样式表接口，例如 `setStyleSheetPath()`、`setCustomStyleSheet()`。
 - 不写业务逻辑。
 - 不直接调用 Model。
@@ -68,12 +68,12 @@ description: "Use when implementing a Qt QWidget/View layer that creates control
 ```cpp
 // 按钮 → BaseViewModel::onClicked（虚分派到子类 override）
 QObject::connect(m_startBtn, &QPushButton::clicked, this, [this]() {
-    m_viewModel->onClicked(QStringLiteral("startBtn"));
+    m_viewModel->onClicked(SineViewEventIds::StartButton);
 });
 
 // 滑块 → BaseViewModel::onValueChangedDouble（虚分派到子类 override）
 QObject::connect(m_freqSlider, &QSlider::valueChanged, this, [this](int val) {
-    m_viewModel->onValueChangedDouble(static_cast<double>(val), QStringLiteral("freqSlider"));
+    m_viewModel->onValueChangedDouble(static_cast<double>(val), SineViewEventIds::FrequencySlider);
 });
 ```
 
@@ -88,6 +88,7 @@ if (vm) {
 ```
 
 - 不新增 `start()`/`stop()` 等子类语义方法作为事件入口——事件一律走基类虚方法契约。
+- **senderId 使用 EventIds 契约**：事件来源标识集中定义（如 `SineViewEventIds.h` 的 `inline const QString` 常量），禁止在 `.cpp` 散落裸字符串（如 `"startBtn"`）。
 
 ## 样式表接口规则
 
@@ -144,7 +145,7 @@ void MainView::setupConnections()
 {
     // 事件通道：只调基类虚方法，虚分派到子类 override
     QObject::connect(m_startButton, &QPushButton::clicked, this, [this]() {
-        m_viewModel->onClicked(QStringLiteral("startBtn"));
+        m_viewModel->onClicked(SineViewEventIds::StartButton);
     });
 }
 ```
@@ -163,7 +164,7 @@ void MainView::setupConnections()
 - [ ] ViewModel 是否注册到 AppContext。
 - [ ] 构造流程是否清晰。
 - [ ] Binding 是否从 ViewModel 到 View（数据通道）。
-- [ ] 控件事件是否只调用 `BaseViewModel` 虚方法（`onClicked("startBtn")` 等），未调用子类自定义语义方法。
+- [ ] 控件事件是否只调用 `BaseViewModel` 虚方法（`onClicked(SineViewEventIds::StartButton)` 等），未调用子类自定义语义方法。
 - [ ] 子类特有信号/属性访问是否用局部 `qobject_cast`（数据通道例外）。
 - [ ] 是否预留样式表接口。
 - [ ] UI-only 逻辑是否没有业务含义。
