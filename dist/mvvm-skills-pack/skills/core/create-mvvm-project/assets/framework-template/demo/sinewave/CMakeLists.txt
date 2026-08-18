@@ -8,6 +8,7 @@ add_executable(SinewaveDemo
     SineModel.cpp
     SineViewModel.h
     SineViewModel.cpp
+    SineViewEventIds.h
     SineView.h
     SineView.cpp
     main.cpp

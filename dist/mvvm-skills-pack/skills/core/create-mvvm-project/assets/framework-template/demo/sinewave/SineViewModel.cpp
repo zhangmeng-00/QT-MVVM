@@ -1,4 +1,5 @@
 #include "SineViewModel.h"
+#include "SineViewEventIds.h"
 
 #include "AlwaysPolicy.h"
 
@@ -107,24 +108,25 @@ void SineViewModel::updateStatus(const QString& newStatus)
 
 void SineViewModel::onClicked(const QString& senderId)
 {
-    if (senderId == "startBtn") {
+    // senderId 契约：比较 SineViewEventIds 常量（View 传的是同一份单源常量）
+    if (senderId == SineViewEventIds::StartButton) {
         Publish("sine/cmd/start", QVariant(true));
-    } else if (senderId == "pauseBtn") {
+    } else if (senderId == SineViewEventIds::PauseButton) {
         Publish("sine/cmd/pause", QVariant(true));
-    } else if (senderId == "stopBtn") {
+    } else if (senderId == SineViewEventIds::StopButton) {
         Publish("sine/cmd/stop", QVariant(true));
     }
 }
 
 void SineViewModel::onValueChangedDouble(double value, const QString& senderId)
 {
-    if (senderId == "freqSlider") {
+    if (senderId == SineViewEventIds::FrequencySlider) {
         setFrequency(value);
         Publish("sine/cmd/frequency", QVariant(value));
-    } else if (senderId == "ampSlider") {
+    } else if (senderId == SineViewEventIds::AmplitudeSlider) {
         setAmplitude(value);
         Publish("sine/cmd/amplitude", QVariant(value));
-    } else if (senderId == "phaseSlider") {
+    } else if (senderId == SineViewEventIds::PhaseSlider) {
         setPhase(value);
         Publish("sine/cmd/phase", QVariant(value));
     }
@@ -132,7 +134,7 @@ void SineViewModel::onValueChangedDouble(double value, const QString& senderId)
 
 void SineViewModel::onValueChanged(int value, const QString& senderId)
 {
-    if (senderId == "sampleSlider") {
+    if (senderId == SineViewEventIds::SampleCountSlider) {
         setSampleCount(value);
         Publish("sine/cmd/sampleCount", QVariant(value));
     }

@@ -1,5 +1,6 @@
 ﻿#include "SineView.h"
 #include "SineViewModel.h"
+#include "SineViewEventIds.h"
 #include "LogListView.h"
 #include "LogListViewModel.h"
 #include "Binding.h"
@@ -168,46 +169,46 @@ void SineView::setupChart()
 
 void SineView::setupControls()
 {
-    // 滑块值变更 → 更新显示的 label + 触发 ViewModel
+    // 滑块值变更 → 更新显示的 label + 触发 ViewModel（senderId 使用单源常量）
     QObject::connect(m_freqSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         m_freqLabel->setText(QString::number(val));
-        static_cast<BaseViewModel*>(m_viewModel)->onValueChangedDouble(static_cast<double>(val), "freqSlider");
+        static_cast<BaseViewModel*>(m_viewModel)->onValueChangedDouble(static_cast<double>(val), SineViewEventIds::FrequencySlider);
     });
 
     QObject::connect(m_ampSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         double amp = val / 10.0;
         m_ampLabel->setText(QString::number(amp, 'f', 1));
-        static_cast<BaseViewModel*>(m_viewModel)->onValueChangedDouble(amp, "ampSlider");
+        static_cast<BaseViewModel*>(m_viewModel)->onValueChangedDouble(amp, SineViewEventIds::AmplitudeSlider);
     });
 
     QObject::connect(m_phaseSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         m_phaseLabel->setText(QString::number(val));
-        static_cast<BaseViewModel*>(m_viewModel)->onValueChangedDouble(static_cast<double>(val), "phaseSlider");
+        static_cast<BaseViewModel*>(m_viewModel)->onValueChangedDouble(static_cast<double>(val), SineViewEventIds::PhaseSlider);
     });
 
     QObject::connect(m_sampleSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         m_sampleLabel->setText(QString::number(val));
-        static_cast<BaseViewModel*>(m_viewModel)->onValueChanged(val, "sampleSlider");
+        static_cast<BaseViewModel*>(m_viewModel)->onValueChanged(val, SineViewEventIds::SampleCountSlider);
     });
 
     // 按钮 → ViewModel
     QObject::connect(m_startBtn, &QPushButton::clicked,
                      this, [this]() {
-        static_cast<BaseViewModel*>(m_viewModel)->onClicked("startBtn");
+        static_cast<BaseViewModel*>(m_viewModel)->onClicked(SineViewEventIds::StartButton);
     });
 
     QObject::connect(m_pauseBtn, &QPushButton::clicked,
                      this, [this]() {
-        static_cast<BaseViewModel*>(m_viewModel)->onClicked("pauseBtn");
+        static_cast<BaseViewModel*>(m_viewModel)->onClicked(SineViewEventIds::PauseButton);
     });
 
     QObject::connect(m_stopBtn, &QPushButton::clicked,
                      this, [this]() {
-        static_cast<BaseViewModel*>(m_viewModel)->onClicked("stopBtn");
+        static_cast<BaseViewModel*>(m_viewModel)->onClicked(SineViewEventIds::StopButton);
     });
 }
 
