@@ -5,7 +5,7 @@
 #   - 移除 C++ View（SineView.cpp/.h），改为声明式 SineView.qml（qml.qrc 别名 qrc:/main.qml）。
 #   - 移除 MediatorBinding / MediatorLogging / Qt5::Widgets 链接（QML 声明式绑定取代）。
 #   - 新增 MediatorQml（ext/qml）+ Qt5::Qml / Qt5::Quick 链接。
-#   - SineViewModel 新增 Q_INVOKABLE start/pause/stop/connectToAppContext 供 QML 调用。
+#   - SineViewEventIds（C++ 常量单源）与 SineViewEventIdsQml（QML 单例）随 demo 一起构建。
 
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Charts)
 
@@ -14,6 +14,9 @@ add_executable(SinewaveDemo
     SineModel.cpp
     SineViewModel.h
     SineViewModel.cpp
+    SineViewEventIds.h
+    SineViewEventIdsQml.h
+    SineViewEventIdsQml.cpp
     SineView.qml
     qml.qrc
     main.cpp

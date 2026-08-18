@@ -13,7 +13,7 @@
 | CMake 组件 | `find_package(Qt5 ... Widgets ...)` | `find_package(Qt5 ... Qml Quick ...)`，无 Widgets |
 | QML 门控 | 无 | `MEDIATOR_ENABLE_QML`（本变体默认 `ON`；OFF 时退回纯 Core 构建） |
 | demo | `demo/sinewave/SineView.cpp/.h`（QWidget + QChartView） | `demo/sinewave/SineView.qml`（ChartView + LineSeries）+ QML 版 `main.cpp` |
-| SineViewModel | 受保护 `onClicked/onValueChanged*`（senderId 转发） | 新增 `Q_INVOKABLE start()/pause()/stop()/connectToAppContext()`，QML 直接调用 |
+| SineViewModel | 受保护 `onClicked/onValueChanged*`（senderId 转发） | 与 Widgets 模板一致（事件虚方法契约 + `SineViewEventIds` 单源常量）；`connectToAppContext` 由 C++ 启动器在 `engine.load()` 后执行 |
 
 **移除项结论**：`ext/binding/` 与 `ext/logging/` 整体不包含在本变体（日志库的 UI 与 CMake 均依赖 Widgets + Binding；QML 变体应保持纯 Qml/Quick 构建，`QGuiApplication` 兼容）。
 
@@ -145,61 +145,78 @@ MediatorMVAQt/                         （QML 变体）
 #include <QQmlApplicationEngine>
 #include "QmlViewModelRegistration.h"
 #include "SineViewModel.h"
+#include "SineViewEventIdsQml.h"
 
 int main(int argc, char* argv[])
 {
     QGuiApplication app(argc, argv);
 
-    // 注册：QML 中 import MyFramework.Qml 1.0 后即可实例化 SineViewModel
+    // 注册：QML 中 import MyFramework.Qml 1.0 后即可实例化 SineViewModel，
+    // 并访问 SineViewEventIds 单例（事件 senderId 与 C++ 常量同源）
     MEDIATOR_REGISTER_QML_VIEWMODEL(SineViewModel, "MyFramework.Qml", 1, 0, "SineViewModel");
+    SineViewEventIdsQml::registerSingleton();
 
     QQmlApplicationEngine engine;
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));
+
+    // QML 中实例化的 vm 需在此接入 Mediator（ConnectObserve → SetupSubscriptions）
+    QObject* vm = engine.rootObjects().first()->property("vm").value<QObject*>();
+    if (auto* obs = dynamic_cast<Observe*>(vm)) {
+        AppContext::instance().ConnectObserve(obs);
+    }
     return app.exec();
 }
 ```
 
 > 约束：注册必须在 `engine.load()` **之前**完成；ViewModel 需默认可构造（`explicit SineViewModel(QObject* parent = nullptr)`）。
 
-### 5.2 QML 侧接入 Mediator
+### 5.2 事件通道（BaseViewModel 虚方法 + SineViewEventIds 单例）
 
-QML 中创建的 ViewModel 不会自动接入 Mediator，需显式调用注册：
+QML View 只调用 `BaseViewModel` 基类的 `Q_INVOKABLE virtual` 事件方法，
+senderId 一律取 `SineViewEventIds` 单例属性（与 C++ 常量同源，禁止散落裸字符串）：
 
 ```qml
-SineViewModel {
-    id: viewModel
-}
+property BaseViewModel vm: SineViewModel {}
 
-// Component.onCompleted 里：
-viewModel.connectToAppContext()   // 内部执行 AppContext::ConnectObserve → SetupSubscriptions
-viewModel.publishDefaults()       // 推送默认参数到 Model
+Button {
+    text: "启动"
+    onClicked: vm.onClicked(SineViewEventIds.startButton)
+}
+Slider {
+    onMoved: vm.onValueChangedDouble(value, SineViewEventIds.frequencySlider)
+}
 ```
 
 ### 5.3 声明式绑定（取代 C++ Binding 库）
 
 ```qml
-// VM Q_PROPERTY（含 WRITE setter）可直接双向读写：
-Slider {
-    onMoved: viewModel.frequency = value   // 内部 setFrequency：钳制 + 发信号
-}
-Label { text: viewModel.status }           // 只读属性 → 文本
-Rectangle { color: viewModel.statusColor } // QColor 属性 → 颜色
+// VM 只读 Q_PROPERTY → 文本/颜色（数据通道）：
+Label { text: vm.status }           // 只读属性 → 文本
+Rectangle { color: vm.statusColor } // QColor 属性 → 颜色
 
 // VM 信号 → 刷新 View：
 Connections {
-    target: viewModel
+    target: vm
     function onPointsChanged() { /* 重绘 LineSeries */ }
 }
 ```
 
 ### 5.4 QML 按钮命令
 
-Widgets 模板用 `onClicked(senderId)` 转发；QML 变体改为 **Q_INVOKABLE 方法**（无 senderId 概念）：
+Widgets 与 QML 模板统一使用 **BaseViewModel 虚方法 + SineViewEventIds 常量** 转发事件（虚分派到具体 VM 的 override）：
 
 ```cpp
-Q_INVOKABLE void start()  { Publish("sine/cmd/start",  QVariant(true)); }
-Q_INVOKABLE void pause()  { Publish("sine/cmd/pause",  QVariant(true)); }
-Q_INVOKABLE void stop()   { Publish("sine/cmd/stop",   QVariant(true)); }
+// SineViewModel.cpp
+void SineViewModel::onClicked(const QString& senderId)
+{
+    if (senderId == SineViewEventIds::StartButton) {
+        Publish("sine/cmd/start", QVariant(true));
+    }
+}
+```
+
+```qml
+Button { text: qsTr("启动"); onClicked: root.vm.onClicked(SineViewEventIds.startButton) }
 ```
 
 ### 5.5 QML 直接访问系统级服务（QmlMediatorBridge）

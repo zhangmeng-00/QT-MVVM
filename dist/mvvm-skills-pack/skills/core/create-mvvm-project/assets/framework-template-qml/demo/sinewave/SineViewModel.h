@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "BaseViewModel.h"
 
@@ -8,18 +8,13 @@
 #include <QPair>
 
 /*
- * SineViewModel（QML 变体）
+ * SineViewModel
  * ============================================================
  * 正弦波 Demo 的 ViewModel
  *
- * 与 Widgets 模板 SineViewModel 的差异：
- *   - 暴露给 QML 使用：构造为默认构造（QML 实例化需要），并新增
- *     Q_INVOKABLE start() / pause() / stop() / connectToAppContext()。
- *     （Widgets 模板通过受保护的 onClicked/onValueChanged* 转发按钮事件；
- *      QML 无 senderId 概念，改为直接调用 Q_INVOKABLE 方法。）
- *   - 订阅 sine/point、sine/status；暴露 Qt Property 供 QML 声明式绑定。
- *   - Q_PROPERTY 的 WRITE setter 保持 public，QML 中可直接
- *     viewModel.frequency = x 触发 setFrequency（含钳制 + 发信号）。
+ * 订阅 sine/point、sine/status
+ * 暴露 Qt Property 给 View Binding
+ * 接收 View 控件事件，Publish sine/cmd/* 指令
  */
 class SineViewModel : public BaseViewModel {
     Q_OBJECT
@@ -47,18 +42,13 @@ public:
     QString status() const { return m_status; }
     QColor statusColor() const { return m_statusColor; }
 
-    // 初始化时推送默认参数到 Model（QML Component.onCompleted 调用）
+    // 初始化时推送默认参数到 Model
     Q_INVOKABLE void publishDefaults();
 
-    // ===== QML 按钮命令（QML 侧直接调用，替代 Widgets 的 senderId 转发）=====
-    Q_INVOKABLE void start();
-    Q_INVOKABLE void pause();
-    Q_INVOKABLE void stop();
-
-    // 把本 ViewModel 注册到 AppContext 的 Mediator（QML Component.onCompleted 调用；
-    // ConnectObserve 内部会执行 SetupSubscriptions）
-    Q_INVOKABLE void connectToAppContext();
-
+    // ===== View 输入事件（重写 BaseViewModel 虚方法契约） =====
+    // View 层（QML/Widgets）只调用 BaseViewModel 虚方法（onClicked 等），
+    // 此处 override 实现业务：senderId 路由到对应 sine/cmd/* 命令。
+    // 见 BaseViewModel.h「View 输入事件契约」注释。
 signals:
     void pointsChanged();
     void amplitudeChanged();
@@ -71,6 +61,11 @@ signals:
 protected:
     void SetupSubscriptions() override;
     void ObserveData(const QString& tag, const QVariant& value) override;
+
+    // ===== View 输入事件 =====
+    void onClicked(const QString& senderId) override;
+    void onValueChangedDouble(double value, const QString& senderId) override;
+    void onValueChanged(int value, const QString& senderId) override;
 
 private:
     void updateStatus(const QString& newStatus);

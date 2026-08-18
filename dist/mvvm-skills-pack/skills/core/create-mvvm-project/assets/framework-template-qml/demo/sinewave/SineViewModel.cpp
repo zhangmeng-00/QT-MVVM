@@ -1,7 +1,7 @@
 #include "SineViewModel.h"
+#include "SineViewEventIds.h"
 
 #include "AlwaysPolicy.h"
-#include "AppContext.h"
 
 #include <QVariantMap>
 #include <QDebug>
@@ -60,34 +60,6 @@ void SineViewModel::publishDefaults()
     Publish("sine/cmd/sampleCount", QVariant(m_sampleCount));
 }
 
-/*
- * QML 按钮命令（替代 Widgets 模板的 protected onClicked(senderId) 转发）：
- * QML 无 senderId 概念，SineView.qml 的按钮直接调用这些 Q_INVOKABLE 方法。
- */
-void SineViewModel::start()
-{
-    Publish("sine/cmd/start", QVariant(true));
-}
-
-void SineViewModel::pause()
-{
-    Publish("sine/cmd/pause", QVariant(true));
-}
-
-void SineViewModel::stop()
-{
-    Publish("sine/cmd/stop", QVariant(true));
-}
-
-/*
- * 把本 ViewModel 接入 AppContext 的 Mediator（线程安全，ConnectObserve
- * 内部执行 SetupSubscriptions 完成订阅握手）。
- */
-void SineViewModel::connectToAppContext()
-{
-    AppContext::instance().ConnectObserve(this);
-}
-
 void SineViewModel::SetupSubscriptions()
 {
     Subscribe("sine/point", QVariant::fromValue(QVariantMap()),
@@ -132,6 +104,40 @@ void SineViewModel::updateStatus(const QString& newStatus)
 
     emit statusChanged();
     emit statusColorChanged();
+}
+
+void SineViewModel::onClicked(const QString& senderId)
+{
+    // senderId 契约：比较 SineViewEventIds 常量（View 传的是同一份单源常量）
+    if (senderId == SineViewEventIds::StartButton) {
+        Publish("sine/cmd/start", QVariant(true));
+    } else if (senderId == SineViewEventIds::PauseButton) {
+        Publish("sine/cmd/pause", QVariant(true));
+    } else if (senderId == SineViewEventIds::StopButton) {
+        Publish("sine/cmd/stop", QVariant(true));
+    }
+}
+
+void SineViewModel::onValueChangedDouble(double value, const QString& senderId)
+{
+    if (senderId == SineViewEventIds::FrequencySlider) {
+        setFrequency(value);
+        Publish("sine/cmd/frequency", QVariant(value));
+    } else if (senderId == SineViewEventIds::AmplitudeSlider) {
+        setAmplitude(value);
+        Publish("sine/cmd/amplitude", QVariant(value));
+    } else if (senderId == SineViewEventIds::PhaseSlider) {
+        setPhase(value);
+        Publish("sine/cmd/phase", QVariant(value));
+    }
+}
+
+void SineViewModel::onValueChanged(int value, const QString& senderId)
+{
+    if (senderId == SineViewEventIds::SampleCountSlider) {
+        setSampleCount(value);
+        Publish("sine/cmd/sampleCount", QVariant(value));
+    }
 }
 
 QVariantList SineViewModel::bufferToVariantList() const
