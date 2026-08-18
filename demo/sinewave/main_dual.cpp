@@ -20,9 +20,9 @@
  *
  * 自动验证时间线（写入 sinewave_dual_verify.log 供无头环境取证）：
  *   t=0s  启动：两窗口已显示，status=stopped
- *   t=1s  sharedVm.onClicked("startBtn") → 两窗口应同步进入 running 并开始绘制
+ *   t=1s  sharedVm.onClicked(SineViewEventIds::StartButton) → 两窗口应同步进入 running 并开始绘制
  *   t=4s  快照1：status=running 且 points>0 → 两窗口显示同一波形
- *   t=7s  sharedVm.onClicked("stopBtn")  → 两窗口应同步停止
+ *   t=7s  sharedVm.onClicked(SineViewEventIds::StopButton)  → 两窗口应同步停止
  *   t=8s  快照2：status=stopped → 同步停止、无串扰
  *   （进程保持存活，供人工目视与外部 kill 冒烟）
  *
@@ -34,6 +34,8 @@
 #include "SineModel.h"
 #include "SineViewModel.h"
 #include "SineView.h"
+#include "SineViewEventIds.h"
+#include "SineViewEventIdsQml.h"
 #include "Logger.h"
 #include "QmlViewModelRegistration.h"
 
@@ -88,10 +90,12 @@ int main(int argc, char* argv[])
     auto* sharedVm = ctx.AddComponent<SineViewModel>();
 
     // ============================================================
-    // 4. 注册 SineViewModel QML 类型
-    //    （SineView.qml 默认自建 vm 依赖该注册；随后注入共享 VM 覆盖）
+    // 4. 注册 SineViewModel QML 类型 与 SineViewEventIds QML 单例
+    //    （SineView.qml 默认自建 vm 依赖该注册；随后注入共享 VM 覆盖；
+    //     单例注册必须在 QQuickWidget 加载 QML 之前完成）
     // ============================================================
     MEDIATOR_REGISTER_QML_VIEWMODEL(SineViewModel, "MyFramework.Qml", 1, 0, "SineViewModel");
+    SineViewEventIdsQml::registerSingleton();
 
     // ============================================================
     // 5. 窗口 A：Widgets SineView（外部注入共享 VM）
@@ -148,8 +152,8 @@ int main(int argc, char* argv[])
 
     QTimer::singleShot(1000, [sharedVm]() {
         // 经基类虚方法契约驱动（与 Widgets 按钮事件同通道；onClicked 在子类为 protected）
-        static_cast<BaseViewModel*>(sharedVm)->onClicked("startBtn");
-        writeVerifyLog(QStringLiteral("sharedVm.onClicked(startBtn) invoked"));
+        static_cast<BaseViewModel*>(sharedVm)->onClicked(SineViewEventIds::StartButton);
+        writeVerifyLog(QStringLiteral("sharedVm.onClicked(SineViewEventIds::StartButton) invoked"));
     });
 
     QTimer::singleShot(4000, [sharedVm]() {
@@ -159,8 +163,8 @@ int main(int argc, char* argv[])
     });
 
     QTimer::singleShot(7000, [sharedVm]() {
-        static_cast<BaseViewModel*>(sharedVm)->onClicked("stopBtn");    // 双 View 应同步停止
-        writeVerifyLog(QStringLiteral("sharedVm.onClicked(stopBtn) invoked"));
+        static_cast<BaseViewModel*>(sharedVm)->onClicked(SineViewEventIds::StopButton);   // 双 View 应同步停止
+        writeVerifyLog(QStringLiteral("sharedVm.onClicked(SineViewEventIds::StopButton) invoked"));
     });
 
     QTimer::singleShot(8000, [sharedVm]() {

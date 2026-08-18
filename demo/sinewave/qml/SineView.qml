@@ -9,8 +9,10 @@
  *   - 不直接访问 Mediator / Model：数据只从 vm 的 Q_PROPERTY 单向流入
  *
  * 架构约束（View 只依赖 BaseViewModel 契约）：
- *   - 事件通道：控件 onClicked 调用基类虚方法 vm.onClicked("startBtn")，
+ *   - 事件通道：控件 onClicked 调用基类虚方法 vm.onClicked(SineViewEventIds.startButton)，
  *     由虚分派路由到 SineViewModel::onClicked 实现业务（Publish sine/cmd/*）；
+ *     senderId 一律取 QML 单例 SineViewEventIds 的属性（与 C++ 常量同源，
+ *     禁止散落裸字符串）；
  *   - 数据通道：vm.status / vm.points / vm.amplitude 等属性声明在子类
  *     SineViewModel，QML 经属性名通过元对象系统访问，无需 C++ 类型信息；
  *   - property 声明为 BaseViewModel 类型 + SineViewModel 实例化，
@@ -57,14 +59,14 @@ Item {
             Button {
                 text: "启动"
                 // 事件通道：调用基类虚方法 onClicked，虚分派到 SineViewModel::onClicked
-                // （对齐 Widgets 版 SineView::onStartClicked 的 onClicked("startBtn")）
-                onClicked: root.vm.onClicked("startBtn")
+                // （senderId 取单例属性，与 C++ SineViewEventIds::StartButton 同源）
+                onClicked: root.vm.onClicked(SineViewEventIds.startButton)
             }
 
             Button {
                 text: "停止"
                 // 事件通道：调用基类虚方法 onClicked，虚分派到 SineViewModel::onClicked
-                onClicked: root.vm.onClicked("stopBtn")
+                onClicked: root.vm.onClicked(SineViewEventIds.stopButton)
             }
 
             Item { Layout.preferredWidth: 8; Layout.preferredHeight: 1 }
