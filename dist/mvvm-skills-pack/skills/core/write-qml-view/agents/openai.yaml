@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write QML View"
+  short_description: "Create Qt Quick QML Views"
+  default_prompt: "Use $write-qml-view to implement a QML View file with declarative bindings, BaseViewModel virtual-method event forwarding via the EventIds singleton (no naked senderId strings), and style interfaces."

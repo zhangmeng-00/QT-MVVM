@@ -68,6 +68,7 @@ QML 不使用 QSS 选择器与样式表字符串，而是通过主题附加属�
 - 控件样式可继承、可覆盖：默认控件沿用主题，个别控件在本地覆盖 `background` / `contentItem`。
 - 明暗主题切换通过顶层属性传播：在顶层设置 `Material.theme`，子控件自动跟随。
 - 颜色、字号、间距、圆角统一走单例常量，不散落硬编码在控件上。
+- 样式不得定义 EventIds 或业务事件行为：事件标识与事件处理归 QML View / C++ ViewModel（EventIds 单例契约 + BaseViewModel 虚方法），主题样式层不参与。
 
 ## 输出契约
 
