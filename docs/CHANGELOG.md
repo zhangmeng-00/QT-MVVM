@@ -1,5 +1,21 @@
 ﻿# 修改日志
 
+## 2026-08-13（架构补：write-view 虚方法契约）
+
+### 变更范围
+- 补齐 Widgets 路径 `write-view` skill 的虚方法契约教法（与 QML 路径一致）。
+
+### 主要修改
+- `dist/mvvm-skills-pack/skills/core/write-view/SKILL.md` — 明确 View 依赖倒置：
+  - View 成员用 `BaseViewModel*` 持有 ViewModel（不依赖具体类型）
+  - 新增「事件转发规则（虚方法契约）」章节：控件事件只调 `BaseViewModel` 虚方法（`onClicked("startBtn")` 等），虚分派到子类；子类特有信号/属性经局部 `qobject_cast`（数据通道例外）
+  - 推荐模式代码块更新为基类指针 + 虚方法调用示例
+  - 自查清单新增：成员是否 `BaseViewModel*`、事件是否只调基类虚方法、数据通道 qobject_cast
+
+### 验证
+- `verify_skill_templates.py`：13 通过 / 0 失败。
+- grep 确认：全局 skills 无「公共事件入口」旧教法残留。
+
 ## 2026-08-13（架构：View 依赖倒置 + 消息类型原则）
 
 ### 变更范围
