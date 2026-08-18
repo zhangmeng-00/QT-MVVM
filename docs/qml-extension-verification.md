@@ -100,7 +100,7 @@ sync-check #2 stopped  points=29
 ### 3.1 ctest 全量输出摘要（截至最近一次全量运行）
 
 ```
-ctest: 7/7 套件通过
+ctest: 9/9 套件通过
 ```
 
 | 序号 | 套件 | 结果 |
@@ -112,15 +112,18 @@ ctest: 7/7 套件通过
 | 5 | SinewaveDemoTests | 通过 |
 | 6 | LogListViewModelTests | 通过 |
 | 7 | QmlMediatorBridgeTests | 通过 |
+| 8 | QmlPerfBenchmark | 通过 |
+| 9 | SineViewEventIdsQmlTests | 通过 |
 
 ### 3.2 关键测试说明
 
 | 测试点 | 说明 |
 |--------|------|
 | LogListViewModelTests | 覆盖 roleNames() 角色注册 + 增量插入 3 条路径 + reset 全量重建语义 |
-| BaseViewModelTests | 新增 3 个用例验证 start()/stop() 生命周期语义 |
+| BaseViewModelTests | 验证 `BaseViewModel*` 经元对象调用事件虚方法时，能虚分派到子类 override |
 | QmlMediatorBridgeTests | 9/9，覆盖白名单拒绝、引擎线程回调解派、析构清理 |
 | SinewaveDemoTests | 回归保护 demo 语义不受 QML 扩展影响 |
+| SineViewEventIdsQmlTests | 验证 QML singleton 的所有 EventIds 属性与 C++ 单源常量一致 |
 
 ---
 
@@ -205,10 +208,10 @@ ctest: 7/7 套件通过
 
 | 项目 | 说明 | 建议 |
 |------|------|------|
-| LogEntry.h 的 ERROR 枚举与 Windows 宏冲突 | QML + Logger 混合编译单元（TU）需依赖 include 顺序规避 | 后续增加 `#undef` 守卫 |
+| ~~LogEntry.h 的 ERROR 枚举与 Windows 宏冲突~~ | **已解决**：`LogEntry.h` 增加 `#undef ERROR` 守卫；混合 TU 不再依赖 include 顺序规避 | 保持守卫，模板同步 |
 | Qt 5.15 无 QML_ELEMENT | 采用 `qmlRegisterType` 路径 | Qt6 升级为独立中长期项目 |
 | ~~QML 路径性能未基准化~~ | **已解决**：`tests/QmlPerfBenchmark.cpp`（`MEDIATOR_ENABLE_QML` 门控内）对比 Widgets Binding / QML 声明式绑定 / QmlMediatorBridge 三通道吞吐与延迟，100000 档中位吞吐分别为 393k / 476k / 434k 条/s，p50 延迟均 ~95–120μs（详见 `docs/qml-perf-benchmark.md`） | 保持工具，按需复跑 |
-| 31 个历史未提交文件 | 属于用户此前工作，未纳入本验证范围 | 由用户另行处理 |
+| ~~31 个历史未提交文件~~ | **已解决**：历史测试、规格、分发包编码规范化已补交；本次 QML/技能规则改动按功能原子提交 | 保持原子提交纪律 |
 
 ---
 
@@ -221,11 +224,11 @@ ctest: 7/7 套件通过
 | 1 | P0 契约修复（Enqueue/RegisterHandlers 零残留） | ✅ | T1 grep 验证 + T3 注入测试（error C3861） |
 | 2 | ModelBootstrapper 残留清除 | ✅ | T2，5 处全部清除 |
 | 3 | sticky replay 语义修复 | ✅ | T4 RED→GREEN（5fail→6/6，全量 4/4） |
-| 4 | 框架 QML 增强（roleNames/增量插入/注册宏/start-stop/Bridge/CMake 门控） | ✅ | T6~T11 全部测试通过 |
-| 5 | QML Skills（3 新增 + 6 修改 + 模板变体） | ✅ | T12~T22，verify 脚本通过 |
+| 4 | 框架 QML 增强（roleNames/增量插入/注册宏/Bridge/CMake 门控） | ✅ | T6~T11 全部测试通过；View 事件统一为 BaseViewModel 虚方法契约 |
+| 5 | QML Skills（3 新增 + 6 修改 + 模板变体） | ✅ | T12~T22，verify 脚本通过；EventIds 单源与 Qt 通用载荷原则已同步 |
 | 6 | 模板同步（内容差异 0） | ✅ | T22，verify_template_sync.py |
 | 7 | QML demo 冒烟（单视图 + 双视图） | ✅ | T23（6s）、T24（14s，双 sync-check 通过） |
-| 8 | 全量测试 7/7 套件通过 | ✅ | ctest 输出摘要（见 §3.1） |
+| 8 | 全量测试 9/9 套件通过 | ✅ | ctest 输出摘要（见 §3.1） |
 | 9 | MEDIATOR_ENABLE_QML OFF 零影响 / ON 构建成功 | ✅ | §4.1 |
 | 10 | 最终验证文档交付 | ✅ | 本文档（9 节齐全） |
 

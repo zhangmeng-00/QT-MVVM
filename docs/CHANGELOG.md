@@ -1,5 +1,47 @@
 ﻿# 修改日志
 
+## 2026-08-18（Skills 包规则与 QML 编排同步）
+
+### 变更范围
+- 按 `2026-08-13-view-event-message-contract-design.md` 同步 EventIds、虚方法事件契约与 Qt 通用消息类型规则至 Skills、governance、包级文档与 Codex 元数据。
+- 修复 Skills 包当前状态审计中标出的 MANIFEST/README/QML 编排缺失。
+
+### 主要修改
+- `MANIFEST.md` / `README.md` — 清单更新为 12 个 core、3 个 companions、8 个 governance；补齐 QML skills、QML 模板变体、QML 工作流、事件/数据双通道、EventIds、消息载荷优先级和 QML 红线。
+- `project-design`、`project-planning`、`project-mvvm-contract`、`project-message-design`、`project-implementation`、`project-verification`、`project-review`、`project-retrospective` — 同步 QML 调用编排、EventIds 契约、载荷类型选择与验证/审查规则。
+- `design-mvvm-framework`、`design-qml-binding`、`write-model`、`create-mvvm-project`、`write-view`、`write-qml-view`、`write-viewmodel`、样式 skills — 同步 EventIds 单源和 Qt 通用类型优先教法。
+- 新增 `agents/openai.yaml`：write-qml-view、design-qml-binding、write-qml-style 的 Codex 元数据。
+- `docs/skills-pack-current-state.md` — 更新审计状态：MANIFEST/README、governance 编排和 QML agents 元数据偏差已解决，保留结构偏好待决项。
+
+### 验证
+- `verify_skill_templates.py --skip-cpp`：13 通过 / 0 失败 / 1 跳过。
+- `verify_template_sync.py`：内容差异 0，退出码 0。
+- `ctest`：9/9 通过（含 SineViewEventIdsQmlTests）。
+- grep：Skills 中无正向裸 senderId 或 `vm.start()`/`vm.stop()` 语义方法教法残留。
+
+## 2026-08-18（实施：EventIds 单源 senderId 契约）
+
+### 变更范围
+- 落实 `docs/superpowers/specs/2026-08-13-view-event-message-contract-design.md`：Sinewave Demo 的 View 事件 senderId 改为单源 C++ 常量，QML 经单例访问同一份常量，消除 `.cpp`/`.qml` 中的裸字符串。
+
+### 主要修改
+- `demo/sinewave/SineViewEventIds.h`（新增）— `namespace SineViewEventIds` 内联 `const QString` 常量（start/pause/stop 按钮 + 4 个滑块），senderId 的唯一字符串来源。
+- `demo/sinewave/SineViewEventIdsQml.h/.cpp`（新增）— QObject 桥接单例，7 个只读 Q_PROPERTY（lowerCamel 名）直接 return 上述 C++ 常量；`registerSingleton()` 用 `qmlRegisterSingletonType<T>`（creator 版，无状态实例由 QML 引擎托管）注册为 `MyFramework.Qml 1.0` 的 `SineViewEventIds`。
+- `demo/sinewave/SineView.cpp` / `SineViewModel.cpp` — 裸 senderId 字符串替换为 `SineViewEventIds::*` 常量。
+- `demo/sinewave/qml/SineView.qml` — `onClicked("startBtn"/"stopBtn")` 替换为 `SineViewEventIds.startButton/.stopButton`。
+- `demo/sinewave/qml/main_qml.cpp`、`main_dual.cpp` — 在 QML 加载前调用 `SineViewEventIdsQml::registerSingleton()`；dual harness 的自动验证时间线改用常量。
+- `demo/sinewave/CMakeLists.txt` — 三个 demo 目标（Widgets/QML/dual）按 QML 门控加入新文件。
+- `tests/SineViewEventIdsQmlTests.cpp`（新增）— 验证每个 QML 单例属性与对应 C++ 常量一致（getter / QMetaObject / QQmlEngine 三路径）。
+- `tests/BaseViewModelTests.cpp` — 用例字符串改用常量；新增 `onClickedEventIdReachesSineViewModelOverride` 虚分派用例（`BaseViewModel*` 传入 `SineViewEventIds::StartButton` → 子类发布 `sine/cmd/start`）。
+- `tests/CMakeLists.txt` — `BaseViewModelTests` 引入 `SineViewModel.cpp`；`SineViewEventIdsQmlTests` 在 QML 门控内注册。
+- 模板 `framework-template` / `framework-template-qml` — 同步 demo 的 EventIds 契约（含 QML 单例骨架），两模板均无裸事件 ID。
+
+### 验证
+- 全量构建通过（SinewaveDemo / SinewaveQmlDemo / SinewaveDualDemo + 全部测试目标）。
+- `ctest` 全绿（含新增 SineViewEventIdsQmlTests 与虚分派用例）。
+- `verify_template_sync.py`：通过。
+- grep 确认 demo/与模板路径无裸 legacy senderId（`"startBtn"` 等）；剩余命中均为成员名/属性名/单例引用，非事件 ID 字符串值。
+
 ## 2026-08-13（规格：View 事件契约与消息类型）
 
 ### 变更范围
