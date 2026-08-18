@@ -1,5 +1,17 @@
 ﻿# 修改日志
 
+## 2026-08-18（发布包：QML Skills 与 EventIds 同步）
+
+### 变更范围
+- 重新生成 MVVM Skills 分发压缩包，使其包含 QML Skills、QML 模板与 EventIds 契约的全部已提交内容。
+
+### 主要修改
+- `dist/mvvm-skills-pack.zip` — 从当前 `dist/mvvm-skills-pack/` 重新生成；包含 12 个 core skills、3 个 companions、8 个 governance skills、`framework-template-qml/`、EventIds 契约和三份 QML skill 的 Codex 元数据。
+
+### 验证
+- zip 总计 204 个条目。
+- 包内确认存在 write-qml-view、design-qml-binding、write-qml-style 和 framework-template-qml 相关条目（64 个 QML 相关条目）。
+
 ## 2026-08-18（Skills 包规则与 QML 编排同步）
 
 ### 变更范围
