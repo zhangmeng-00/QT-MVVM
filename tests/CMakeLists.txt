@@ -24,12 +24,20 @@ add_test(
 
 add_executable(BaseViewModelTests
     BaseViewModelTests.cpp
+    ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewModel.h
+    ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewModel.cpp
+)
+
+target_include_directories(BaseViewModelTests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/demo/sinewave
 )
 
 target_link_libraries(BaseViewModelTests
     PRIVATE
         MediatorCore
         Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Gui
         Qt${QT_VERSION_MAJOR}::Test
 )
 
@@ -184,4 +192,33 @@ if(MEDIATOR_ENABLE_QML)
             $<TARGET_FILE:QmlPerfBenchmark>
     )
     set_tests_properties(QmlPerfBenchmark PROPERTIES TIMEOUT 900)
+
+    # SineViewEventIdsQmlTests：验证 QML 桥接单例（SineViewEventIds）的每个
+    # 只读属性与 C++ SineViewEventIds 常量单源一致（防双源漂移）。
+    # 依赖 Qt5::Qml（qmlRegisterSingletonType + QQmlEngine 端到端验证）。
+    add_executable(SineViewEventIdsQmlTests
+        SineViewEventIdsQmlTests.cpp
+        ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewEventIds.h
+        ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewEventIdsQml.h
+        ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewEventIdsQml.cpp
+    )
+
+    target_include_directories(SineViewEventIdsQmlTests
+        PRIVATE
+            ${CMAKE_SOURCE_DIR}/demo/sinewave
+    )
+
+    target_link_libraries(SineViewEventIdsQmlTests
+        PRIVATE
+            Qt${QT_VERSION_MAJOR}::Core
+            Qt${QT_VERSION_MAJOR}::Qml
+            Qt${QT_VERSION_MAJOR}::Test
+    )
+
+    add_test(
+        NAME SineViewEventIdsQmlTests
+        COMMAND ${CMAKE_COMMAND} -E env
+            "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+            $<TARGET_FILE:SineViewEventIdsQmlTests>
+    )
 endif()

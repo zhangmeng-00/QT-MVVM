@@ -1,5 +1,6 @@
 #include "SineView.h"
 #include "SineViewModel.h"
+#include "SineViewEventIds.h"
 #include "LogListView.h"
 #include "LogListViewModel.h"
 #include "Binding.h"
@@ -185,42 +186,42 @@ void SineView::setupControls()
     QObject::connect(m_freqSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         m_freqLabel->setText(QString::number(val));
-        m_viewModel->onValueChangedDouble(static_cast<double>(val), "freqSlider");
+        m_viewModel->onValueChangedDouble(static_cast<double>(val), SineViewEventIds::FrequencySlider);
     });
 
     QObject::connect(m_ampSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         double amp = val / 10.0;
         m_ampLabel->setText(QString::number(amp, 'f', 1));
-        m_viewModel->onValueChangedDouble(amp, "ampSlider");
+        m_viewModel->onValueChangedDouble(amp, SineViewEventIds::AmplitudeSlider);
     });
 
     QObject::connect(m_phaseSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         m_phaseLabel->setText(QString::number(val));
-        m_viewModel->onValueChangedDouble(static_cast<double>(val), "phaseSlider");
+        m_viewModel->onValueChangedDouble(static_cast<double>(val), SineViewEventIds::PhaseSlider);
     });
 
     QObject::connect(m_sampleSlider, &QSlider::valueChanged,
                      this, [this](int val) {
         m_sampleLabel->setText(QString::number(val));
-        m_viewModel->onValueChanged(val, "sampleSlider");
+        m_viewModel->onValueChanged(val, SineViewEventIds::SampleCountSlider);
     });
 
     // 按钮 → ViewModel（事件通道：基类虚方法，虚分派到子类）
     QObject::connect(m_startBtn, &QPushButton::clicked,
                      this, [this]() {
-        m_viewModel->onClicked("startBtn");
+        m_viewModel->onClicked(SineViewEventIds::StartButton);
     });
 
     QObject::connect(m_pauseBtn, &QPushButton::clicked,
                      this, [this]() {
-        m_viewModel->onClicked("pauseBtn");
+        m_viewModel->onClicked(SineViewEventIds::PauseButton);
     });
 
     QObject::connect(m_stopBtn, &QPushButton::clicked,
                      this, [this]() {
-        m_viewModel->onClicked("stopBtn");
+        m_viewModel->onClicked(SineViewEventIds::StopButton);
     });
 }
 
