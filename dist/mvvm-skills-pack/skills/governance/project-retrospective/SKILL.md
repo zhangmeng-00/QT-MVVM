@@ -16,6 +16,7 @@ description: "Use when the user corrects AI behavior, implementation needs rewor
 - 写清以后必须怎么做。
 - 将经验追加到 `docs/常见问题.md`。
 - 如果经验影响所有项目，再提示是否同步到全局规则。
+- 重复出现的 **EventIds 裸字符串 / 消息类型契约漂移** 问题，必须沉淀为可检查的经验（禁止裸 senderId、载荷类型优先级与自定义类型准入）。
 
 ## 可配合调用
 

@@ -21,8 +21,10 @@ description: "Use when implementing planned Qt/MVVM code, feature work, bug fixe
 - 启动结构：`write-app-bootstrapper`。
 - Model：`write-model`。
 - ViewModel：`write-viewmodel`。
-- View：`write-view`。
+- Widgets View：`write-view`。
+- QML View：`write-qml-view`（配合 `design-qml-binding` 决策绑定模式）。
 - QSS：`write-view-style`。
+- QML 样式：`write-qml-style`。
 
 ## 编码规则
 
@@ -31,6 +33,8 @@ description: "Use when implementing planned Qt/MVVM code, feature work, bug fixe
 - 不顺手重构无关代码。
 - 新增或主动重写的类、函数、接口使用中文块注释。
 - 修 bug 必须追根因。
+- **事件一律走 `BaseViewModel` 基类虚方法**：View 不得直接调用具体 ViewModel 子类的业务方法（`start()` / `stop()` 等）。
+- **senderId 使用 EventIds 契约**：集中定义的常量（C++ `SineViewEventIds::StartButton` / QML `SineViewEventIds.startButton`），禁止在 `.cpp` / `.qml` 散落裸字符串。
 
 ## 禁止事项
 
@@ -43,5 +47,6 @@ description: "Use when implementing planned Qt/MVVM code, feature work, bug fixe
 
 - [ ] 是否有可验证目标。
 - [ ] 是否只实现当前切片。
-- [ ] 是否调用了正确的专项 skill。
+- [ ] 是否调用了正确的专项 skill（含 QML 路径的 `write-qml-view` / `design-qml-binding`）。
+- [ ] 是否未在 View 中调用具体 VM 业务方法、未散落裸 senderId。
 - [ ] 是否更新 `docs/todo.md` 进度。
