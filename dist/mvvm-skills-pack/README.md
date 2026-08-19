@@ -6,9 +6,9 @@
 
 ## 特性
 
-- 12 个核心 MVVM skills：覆盖新项目创建、旧项目重构、消息契约、Policy、启动器、Model、ViewModel、View（Widgets 与 QML 双轨）、QSS、QML 绑定设计。
+- 13 个核心 MVVM skills：覆盖新项目创建、旧项目重构、消息契约、Policy、启动器、Model、ViewModel、View（Widgets 与 QML 双轨）、QSS、QML 绑定设计与 QML 主题化。
 - 8 个 governance skills：约束大型程序从设计、计划、实现、验证、审查到复盘的完整流程。
-- 3 个可选 UI companion skills：用于 UI/UX 建议、视觉风格优化和 QML 主题化。
+- 2 个可选 UI companion skills：用于 UI/UX 建议和视觉风格优化。
 - 内置 Qt/C++ MVVM 框架模板（Widgets 与 QML 双变体）：`create-mvvm-project` 可复制 `assets/framework-template/` 创建 Widgets 项目，或加 `--qml` 复制 `assets/framework-template-qml/` 创建 QML 项目。
 - 多工具安装脚本：Codex、Claude Code、OpenCode 均可一键安装。
 
@@ -251,6 +251,7 @@ $design-taste-frontend
 | `write-view-style` | 编写或优化 Qt QSS 样式表 |
 | `write-qml-view` | 编写 QML View（.qml）：声明式绑定、基类虚方法事件转发、样式接口 |
 | `design-qml-binding` | 决策 QML 绑定模式：声明式绑定 / Connections / C++ ViewModel / Bridge（仅系统服务） |
+| `write-qml-style` | QML 主题化：Material/Universal、Palette 单例、自定义控件样式 |
 
 ### Governance
 
@@ -271,7 +272,6 @@ $design-taste-frontend
 | --- | --- |
 | `ui-ux-pro-max` | UI/UX 搜索型设计建议 |
 | `design-taste-frontend` | 前端审美、反模板化和界面优化建议 |
-| `write-qml-style` | QML 主题化：Material/Universal、Palette 单例、自定义控件样式 |
 
 ## 核心架构约束
 

@@ -11,7 +11,7 @@
 
 ```
 dist/mvvm-skills-pack/skills/
-├── core/         12 个  ← 原始设计 10 个 + QML 扩展新增 2 个
+├── core/         13 个  ← 原始设计 10 个 + QML 扩展新增 3 个
 │   ├── create-mvvm-project          # 项目模板创建（新增 --qml 选项）
 │   ├── refactor-to-mvvm-project     # 现有项目重构（新增 QML 迁移路径）
 │   ├── design-mvvm-framework        # 总纲编排（新增 View 技术栈分流）
@@ -23,11 +23,11 @@ dist/mvvm-skills-pack/skills/
 │   ├── write-view                   # Widgets View（已改虚方法契约）
 │   ├── write-view-style             # QSS 样式（未变）
 │   ├── write-qml-view               # ★QML 新增：QML View 编写
-│   └── design-qml-binding           # ★QML 新增：绑定模式决策
-├── companions/   3 个  ← 原始设计 2 个 + QML 扩展新增 1 个
-│   ├── ui-ux-pro-max                # UI/UX 建议
-│   ├── design-taste-frontend        # 设计审美
+│   ├── design-qml-binding           # ★QML 新增：绑定模式决策
 │   └── write-qml-style              # ★QML 新增：QML 主题化
+├── companions/   2 个（与原始设计数量一致）
+│   ├── ui-ux-pro-max                # UI/UX 建议
+│   └── design-taste-frontend        # 设计审美
 └── governance/   8 个（与设计一致，未增减）
     ├── project-design / project-planning / project-mvvm-contract
     ├── project-message-design / project-implementation
@@ -57,7 +57,7 @@ dist/mvvm-skills-pack/skills/
 
 | # | 位置 | 偏差点 | 严重度 |
 |---|------|--------|--------|
-| B1 | `MANIFEST.md` | ~~Core/Companion 清单和模板资产未同步 QML 扩展~~ → **已修复**：当前列出 12 个 core、3 个 companions、8 个 governance，并列出 `framework-template-qml/` | 已解决 |
+| B1 | `MANIFEST.md` | ~~Core/Companion 清单和模板资产未同步 QML 扩展~~ → **已修复**：当前列出 13 个 core、2 个 companions、8 个 governance，并列出 `framework-template-qml/` | 已解决 |
 | B2 | `README.md` | ~~数量、分组、QML 红线与流程未同步~~ → **已修复**：当前列出 12+3、QML 工作流、事件/数据双通道、EventIds、消息载荷优先级与 QML 红线 | 已解决 |
 
 ### C. 中风险偏差（已修复）
@@ -79,7 +79,7 @@ dist/mvvm-skills-pack/skills/
 | D6 | frontmatter | description 双语覆盖不均：原 8 个纯英文，create-mvvm-project、design-mvvm-framework + 3 个 QML skill 为英中双语 |
 | D7 | `design-mediator-message` | 新增"类型选择原则"（Qt 通用类型优先）是增强，非原始设计内容 |
 | D8 | 3 个新 QML skill | ~~缺 `agents/openai.yaml`~~ → **已修复**：write-qml-view、design-qml-binding、write-qml-style 均已补齐 Codex 元数据 | 已解决 |
-| D9 | `write-qml-style` | 放 companions/ 与 write-view-style（core）不对称（QSS 样式是 core，QML 样式是 companion） |
+| D9 | `write-qml-style` | ~~放 companions/ 与 write-view-style（core）不对称~~ → **已解决**：迁入 core/，Widgets/QML 两条 View 样式工作流对称，CoreOnly 安装包含完整 QML 能力 | 已解决 |
 | D10 | `design-mediator-policy` | 原始设计要求的"线程/重入约束"未显式列出 |
 | D11 | governance 4 个通用 skill | ~~project-design/planning/message-design 等未点名 Superpowers 具体 skill~~ → **已修复**：project-design/project-planning 已明确 brainstorming/writing-plans；其余 QML 编排规则已补齐 | 已解决 |
 
@@ -98,8 +98,7 @@ dist/mvvm-skills-pack/skills/
 | framework-template-qml 变体 | QML 扩展 | ✅ 有意 |
 
 **仍需要你判断的（结构偏好，非功能缺陷）**：
-1. **D9**：write-qml-style 放 companions 还是 core（与 write-view-style 的对称性）。
-2. **D1-D7、D10**：是否统一所有 skill 的节结构、description 双语风格，以及 design-mediator-policy 的线程/重入约束。
+1. **D1-D7、D10**：是否统一所有 skill 的节结构、description 双语风格，以及 design-mediator-policy 的线程/重入约束。
 
 ---
 
@@ -108,14 +107,16 @@ dist/mvvm-skills-pack/skills/
 按优先级分组：
 
 ### 已执行（无争议遗漏）
-1. MANIFEST/README 已同步 12 core + 3 companion + QML 模板/流程。
+1. MANIFEST/README 已同步 13 core + 2 companion + QML 模板/流程。
 2. governance 已同步 QML skills 编排与 EventIds/消息类型规则。
 3. 三个 QML skill 已补齐 agents/openai.yaml。
 
+### 已执行（结构归位）
+1. write-qml-style 已迁入 core/，与 write-view-style 对称；CoreOnly 安装覆盖完整 Widgets/QML View 样式能力。
+
 ### 待你决策
-1. **write-qml-style 归位**：放 core/（与 write-view-style 对称）还是保持 companions/（可选辅助）。
-2. **description 双语统一**：全部改双语，或保留英文为主。
-3. **节结构统一**：是否统一所有 skill 的"触发场景/输入契约/输出契约/不负责/自查清单"结构。
-4. **design-mediator-policy 补线程/重入约束**。
+1. **description 双语统一**：全部改双语，或保留英文为主。
+2. **节结构统一**：是否统一所有 skill 的"触发场景/输入契约/输出契约/不负责/自查清单"结构。
+3. **design-mediator-policy 补线程/重入约束**。
 
 请根据此说明判断还需要改哪里，我来执行。

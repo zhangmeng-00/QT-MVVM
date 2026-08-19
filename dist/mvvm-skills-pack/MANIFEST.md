@@ -1,6 +1,6 @@
 ﻿# MVVM Skills Pack Manifest
 
-This package currently ships **12 core skills, 3 companion skills, and 8 governance skills** (see the tables below).
+This package currently ships **13 core skills, 2 companion skills, and 8 governance skills** (see the tables below).
 
 ## Core Skills
 
@@ -20,6 +20,7 @@ These skills are the MVVM framework series and should be installed together.
 | `write-view-style` | `write-view-style` | Write or optimize Qt QSS from reference images, screenshots, UI direction, or companion UI/UX skill output. |
 | `write-qml-view` | `write-qml-view` | Write Qt Quick/QML View files with declarative bindings, BaseViewModel virtual-method event forwarding, and style interfaces. |
 | `design-qml-binding` | `design-qml-binding` | Decide QML binding patterns: declarative property binding, Connections, C++ ViewModel registration, or QmlMediatorBridge for system services only. |
+| `write-qml-style` | `write-qml-style` | Write or optimize QML theming with Material/Universal themes, Palette singletons, and custom control styles. |
 
 ## Companion Skills
 
@@ -29,7 +30,6 @@ These skills are included because the MVVM series may call them for UI quality o
 | --- | --- | --- |
 | `ui-ux-pro-max` | `ui-ux-pro-max` | UI/UX design intelligence and searchable design guidance. |
 | `design-taste-frontend` | `design-taste-frontend` | Frontend taste and anti-template visual design guidance. |
-| `write-qml-style` | `write-qml-style` | Write or optimize QML theming with Material/Universal themes, Palette singletons, and custom control styles. |
 
 ## Governance Skills
 
