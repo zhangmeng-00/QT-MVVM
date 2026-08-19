@@ -1,5 +1,20 @@
 ﻿# 修改日志
 
+## 2026-08-18（Skills 结构：write-qml-style 归入 core）
+
+### 变更范围
+- 将 `write-qml-style` 从 companions/ 迁入 core/，与 `write-view-style` 对称，并确保 CoreOnly 安装包含完整 QML View 样式能力。
+
+### 主要修改
+- `skills/core/write-qml-style/` — 迁入 SKILL.md 与 `agents/openai.yaml`。
+- `README.md` / `MANIFEST.md` — 计数更新为 13 core + 2 companions + 8 governance，Skill 分组表同步。
+- `docs/skills-pack-current-state.md` — D9 归类偏差标记为已解决。
+
+### 验证
+- 全仓扫描无旧路径 `companions/write-qml-style`、`12 core`、`3 companion` 或旧中文计数残留。
+- install 脚本按 core 子目录遍历复制，`-CoreOnly` 自动包含 write-qml-style。
+- 发布 zip 共 204 个条目；core/write-qml-style 含 SKILL.md + agents/openai.yaml（2 条），companions/write-qml-style 为 0 条。
+
 ## 2026-08-18（发布包：QML Skills 与 EventIds 同步）
 
 ### 变更范围
