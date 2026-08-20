@@ -1,5 +1,26 @@
 ﻿# 修改日志
 
+## 2026-08-18（Demo 重写：按 Skills 覆盖式重构）
+
+### 变更范围
+- 按当前 MVVM Skills 覆盖式重写 Sinewave Demo 的 Model/ViewModel，使其严格满足 write-model / write-viewmodel 模式。
+- 同步两套框架模板并重新发布技能包。
+
+### 主要修改
+- `demo/sinewave/SineModel.h/.cpp` — RegisterHandlers 的 lambda 改为纯转发到私有 handler（handleStartCommand 等），业务逻辑移入私有函数且首行 LOG_DEBUG。
+- `demo/sinewave/SineViewModel.h/.cpp` — ObserveData 只按 tag 分派到私有 handler（handlePoint / handleStatus）；SetupSubscriptions 只做 Subscribe；status 订阅改 AlwaysPolicy(true)（晚订阅立即获得当前状态）。
+- `tests/SinewaveDemoTests.cpp` — 新增 start 命令发布 running 状态回归测试。
+- `tests/CMakeLists.txt` — 为 QML 测试补 app/log 头路径（SineViewModel 依赖 Logger）。
+- 模板 framework-template / framework-template-qml — 同步重写后的 Model/ViewModel。
+- `dist/mvvm-skills-pack.zip` — 重新生成。
+
+### 验证
+- 全量构建通过（含 SinewaveDemo / SinewaveQmlDemo / SinewaveDualDemo）。
+- `ctest` 10/10 通过。
+- DualDemo 双视图冒烟：完整跑过同步时间线（running points=14 → stopped points=29）。
+- `verify_skill_templates.py` 13/0；`verify_template_sync.py` 内容差异 0；脚手架 Python 回归 2/2。
+- QML 脚手架生成项目 x64 CMake 配置成功。
+
 ## 2026-08-18（计划：Sinewave Demo 覆盖式重写）
 
 ### 变更范围
