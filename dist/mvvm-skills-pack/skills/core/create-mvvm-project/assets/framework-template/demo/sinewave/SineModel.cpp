@@ -1,4 +1,4 @@
-﻿#include "SineModel.h"
+#include "SineModel.h"
 
 #include "AlwaysPolicy.h"
 #include "Logger.h"
@@ -49,76 +49,103 @@ void SineModel::SetupSubscriptions()
     Subscribe("sine/cmd/sampleCount", QVariant(100),
               std::make_shared<AlwaysPolicy>());
 
+    // 纯转发：lambda 只调用私有 handler，业务逻辑在 handler 内。
     RegisterHandlers({
-        {"sine/cmd/start", [this](const QVariant& v) {
-            LOG_DEBUG("SineModel",
-                      QString("sine/cmd/start = %1").arg(v.toBool() ? "true" : "false"));
-            if (v.toBool()) {
-                m_running = true;
-                m_paused = false;
-                startTimer();
-                Publish("sine/status", QVariant("running"));
-                LOG_INFO("SineModel", "Signal generation started");
-            }
-        }},
-        {"sine/cmd/stop", [this](const QVariant& v) {
-            LOG_DEBUG("SineModel",
-                      QString("sine/cmd/stop = %1").arg(v.toBool() ? "true" : "false"));
-            if (v.toBool()) {
-                m_running = false;
-                m_paused = false;
-                m_currentT = 0.0;
-                stopTimer();
-                Publish("sine/status", QVariant("stopped"));
-                LOG_INFO("SineModel", "Signal generation stopped");
-            }
-        }},
-        {"sine/cmd/pause", [this](const QVariant& v) {
-            LOG_DEBUG("SineModel",
-                      QString("sine/cmd/pause = %1").arg(v.toBool() ? "true" : "false"));
-            if (v.toBool()) {
-                m_paused = !m_paused;
-                if (m_paused) {
-                    if (m_timer && m_timer->isActive()) {
-                        m_timer->stop();
-                    }
-                    Publish("sine/status", QVariant("paused"));
-                    LOG_INFO("SineModel", "Signal generation paused");
-                } else {
-                    if (m_running) {
-                        startTimer();
-                    }
-                    Publish("sine/status", QVariant("running"));
-                    LOG_INFO("SineModel", "Signal generation resumed");
-                }
-            }
-        }},
-        {"sine/cmd/frequency", [this](const QVariant& v) {
-            double freq = v.toDouble();
-            LOG_DEBUG("SineModel",
-                      QString("sine/cmd/frequency = %1").arg(freq));
-            m_frequency = qMax(1.0, qMin(1000.0, freq));
-        }},
-        {"sine/cmd/amplitude", [this](const QVariant& v) {
-            double amp = v.toDouble();
-            LOG_DEBUG("SineModel",
-                      QString("sine/cmd/amplitude = %1").arg(amp));
-            m_amplitude = qMax(0.0, qMin(10.0, amp));
-        }},
-        {"sine/cmd/phase", [this](const QVariant& v) {
-            double ph = v.toDouble();
-            LOG_DEBUG("SineModel",
-                      QString("sine/cmd/phase = %1").arg(ph));
-            m_phase = qMax(0.0, qMin(360.0, ph));
-        }},
-        {"sine/cmd/sampleCount", [this](const QVariant& v) {
-            int sc = v.toInt();
-            LOG_DEBUG("SineModel",
-                      QString("sine/cmd/sampleCount = %1").arg(sc));
-            m_sampleCount = qMax(10, qMin(500, sc));
-        }},
+        {"sine/cmd/start",      [this](const QVariant& v) { handleStartCommand(v); }},
+        {"sine/cmd/stop",       [this](const QVariant& v) { handleStopCommand(v); }},
+        {"sine/cmd/pause",      [this](const QVariant& v) { handlePauseCommand(v); }},
+        {"sine/cmd/frequency",  [this](const QVariant& v) { handleFrequencyCommand(v); }},
+        {"sine/cmd/amplitude",  [this](const QVariant& v) { handleAmplitudeCommand(v); }},
+        {"sine/cmd/phase",      [this](const QVariant& v) { handlePhaseCommand(v); }},
+        {"sine/cmd/sampleCount",[this](const QVariant& v) { handleSampleCountCommand(v); }},
     });
 }
+
+// ============================================================
+// 命令 handler（write-model：私有成员函数，首行 LOG_DEBUG）
+// ============================================================
+
+void SineModel::handleStartCommand(const QVariant& value)
+{
+    LOG_DEBUG("SineModel",
+              QString("sine/cmd/start = %1").arg(value.toBool() ? "true" : "false"));
+    if (!value.toBool()) {
+        return;
+    }
+    m_running = true;
+    m_paused = false;
+    startTimer();
+    Publish("sine/status", QVariant("running"));
+    LOG_INFO("SineModel", "Signal generation started");
+}
+
+void SineModel::handleStopCommand(const QVariant& value)
+{
+    LOG_DEBUG("SineModel",
+              QString("sine/cmd/stop = %1").arg(value.toBool() ? "true" : "false"));
+    if (!value.toBool()) {
+        return;
+    }
+    m_running = false;
+    m_paused = false;
+    m_currentT = 0.0;
+    stopTimer();
+    Publish("sine/status", QVariant("stopped"));
+    LOG_INFO("SineModel", "Signal generation stopped");
+}
+
+void SineModel::handlePauseCommand(const QVariant& value)
+{
+    LOG_DEBUG("SineModel",
+              QString("sine/cmd/pause = %1").arg(value.toBool() ? "true" : "false"));
+    if (!value.toBool()) {
+        return;
+    }
+    m_paused = !m_paused;
+    if (m_paused) {
+        stopTimer();
+        Publish("sine/status", QVariant("paused"));
+        LOG_INFO("SineModel", "Signal generation paused");
+    } else {
+        if (m_running) {
+            startTimer();
+        }
+        Publish("sine/status", QVariant("running"));
+        LOG_INFO("SineModel", "Signal generation resumed");
+    }
+}
+
+void SineModel::handleFrequencyCommand(const QVariant& value)
+{
+    LOG_DEBUG("SineModel",
+              QString("sine/cmd/frequency = %1").arg(value.toDouble()));
+    m_frequency = qMax(1.0, qMin(1000.0, value.toDouble()));
+}
+
+void SineModel::handleAmplitudeCommand(const QVariant& value)
+{
+    LOG_DEBUG("SineModel",
+              QString("sine/cmd/amplitude = %1").arg(value.toDouble()));
+    m_amplitude = qMax(0.0, qMin(10.0, value.toDouble()));
+}
+
+void SineModel::handlePhaseCommand(const QVariant& value)
+{
+    LOG_DEBUG("SineModel",
+              QString("sine/cmd/phase = %1").arg(value.toDouble()));
+    m_phase = qMax(0.0, qMin(360.0, value.toDouble()));
+}
+
+void SineModel::handleSampleCountCommand(const QVariant& value)
+{
+    LOG_DEBUG("SineModel",
+              QString("sine/cmd/sampleCount = %1").arg(value.toInt()));
+    m_sampleCount = qMax(10, qMin(500, value.toInt()));
+}
+
+// ============================================================
+// 定时器与采样
+// ============================================================
 
 void SineModel::setupTimer()
 {
@@ -167,6 +194,7 @@ void SineModel::onTimerTick()
     double phaseRad = m_phase * M_PI / 180.0;
     double y = m_amplitude * qSin(2.0 * M_PI * m_frequency * m_currentT + phaseRad);
 
+    // Qt 通用类型：QVariantMap 承载单点（t, y）
     QVariantMap point;
     point["t"] = m_currentT;
     point["y"] = y;
