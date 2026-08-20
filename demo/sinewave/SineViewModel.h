@@ -15,6 +15,12 @@
  * 订阅 sine/point、sine/status
  * 暴露 Qt Property 给 View Binding
  * 接收 View 控件事件，Publish sine/cmd/* 指令
+ *
+ * 分层（write-viewmodel）：
+ *   - SetupSubscriptions() 只做 Subscribe(...)；
+ *   - ObserveData() 只按 tag 分派到私有 handler；
+ *   - 业务逻辑（缓冲更新、状态转换）放在私有 handler，首行 LOG_DEBUG；
+ *   - 事件通道重写 BaseViewModel 虚方法（onClicked 等），senderId 走 EventIds 单源。
  */
 class SineViewModel : public BaseViewModel {
     Q_OBJECT
@@ -45,10 +51,6 @@ public:
     // 初始化时推送默认参数到 Model
     Q_INVOKABLE void publishDefaults();
 
-    // ===== View 输入事件（重写 BaseViewModel 虚方法契约） =====
-    // View 层（QML/Widgets）只调用 BaseViewModel 虚方法（onClicked 等），
-    // 此处 override 实现业务：senderId 路由到对应 sine/cmd/* 命令。
-    // 见 BaseViewModel.h「View 输入事件契约」注释。
 signals:
     void pointsChanged();
     void amplitudeChanged();
@@ -62,12 +64,16 @@ protected:
     void SetupSubscriptions() override;
     void ObserveData(const QString& tag, const QVariant& value) override;
 
-    // ===== View 输入事件 =====
+    // ===== View 输入事件（重写 BaseViewModel 虚方法契约） =====
     void onClicked(const QString& senderId) override;
     void onValueChangedDouble(double value, const QString& senderId) override;
     void onValueChanged(int value, const QString& senderId) override;
 
 private:
+    // ===== 订阅 handler（ObserveData 只分派到私有函数） =====
+    void handlePoint(const QVariant& value);
+    void handleStatus(const QVariant& value);
+
     void updateStatus(const QString& newStatus);
     QVariantList bufferToVariantList() const;
 

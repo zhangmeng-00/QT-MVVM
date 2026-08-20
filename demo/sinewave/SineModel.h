@@ -13,6 +13,11 @@
  * QTimer 驱动，每个 tick 计算 y = A * sin(2π*f*t + φ)
  * Publish sine/point 采样点
  * 订阅 sine/cmd/* 指令调整参数
+ *
+ * 分层（write-model）：
+ *   - SetupSubscriptions() 只做 Subscribe(...) 和 RegisterHandlers({...})；
+ *   - RegisterHandlers 的 lambda 只转发到私有 handler 函数；
+ *   - 业务逻辑放在私有 handler，handler 第一行 LOG_DEBUG。
  */
 class SineModel : public BaseModel {
     Q_OBJECT
@@ -33,6 +38,15 @@ private:
     void startTimer();
     void stopTimer();
     void onTimerTick();
+
+    // ===== 命令 handler（tag -> 私有成员函数） =====
+    void handleStartCommand(const QVariant& value);
+    void handleStopCommand(const QVariant& value);
+    void handlePauseCommand(const QVariant& value);
+    void handleFrequencyCommand(const QVariant& value);
+    void handleAmplitudeCommand(const QVariant& value);
+    void handlePhaseCommand(const QVariant& value);
+    void handleSampleCountCommand(const QVariant& value);
 
     // 成员变量
     double m_frequency   = 100.0;  // Hz

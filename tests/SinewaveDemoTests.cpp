@@ -65,6 +65,35 @@ private slots:
                 return arguments.at(0).toString() == QStringLiteral("sine/point");
             }), 250);
     }
+
+    /*
+     * SineModel 收到启动命令后应发布 running 状态。
+     *
+     * 约束：handler 经 RegisterHandlers 转发到私有方法，行为不得回退。
+     */
+    void sineModelPublishesRunningStatusAfterStartCommand()
+    {
+        TestableSineModel model(nullptr, true);
+        QSignalSpy publishSpy(&model, SIGNAL(RequestPublish(QString,QVariant)));
+        QVERIFY(publishSpy.isValid());
+
+        QVERIFY(QMetaObject::invokeMethod(
+            &model,
+            [&model]() {
+                model.setupForTest();
+            },
+            Qt::BlockingQueuedConnection));
+
+        model.OnDataReceived(QStringLiteral("sine/cmd/start"), QVariant(true));
+
+        QTRY_VERIFY_WITH_TIMEOUT(std::any_of(
+            publishSpy.cbegin(),
+            publishSpy.cend(),
+            [](const QList<QVariant>& arguments) {
+                return arguments.at(0).toString() == QStringLiteral("sine/status")
+                    && arguments.at(1).toString() == QStringLiteral("running");
+            }), 250);
+    }
 };
 
 QTEST_MAIN(SinewaveDemoTests)

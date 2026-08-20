@@ -2,6 +2,7 @@
 #include "SineViewEventIds.h"
 
 #include "AlwaysPolicy.h"
+#include "Logger.h"
 
 #include <QVariantMap>
 #include <QDebug>
@@ -62,29 +63,46 @@ void SineViewModel::publishDefaults()
 
 void SineViewModel::SetupSubscriptions()
 {
+    // 只做 Subscribe；ObserveData 负责按 tag 分派。
     Subscribe("sine/point", QVariant::fromValue(QVariantMap()),
               std::make_shared<AlwaysPolicy>());
     Subscribe("sine/status", QVariant("stopped"),
-              std::make_shared<AlwaysPolicy>());
+              std::make_shared<AlwaysPolicy>(true)); // sticky：晚订阅立即得到当前状态
 }
 
 void SineViewModel::ObserveData(const QString& tag, const QVariant& value)
 {
     if (tag == "sine/point") {
-        QVariantMap point = value.toMap();
-        double t = point["t"].toDouble();
-        double y = point["y"].toDouble();
-
-        m_buffer.append({t, y});
-        while (m_buffer.size() > MAX_BUFFER_SIZE) {
-            m_buffer.removeFirst();
-        }
-
-        emit pointsChanged();
+        handlePoint(value);
+    } else if (tag == "sine/status") {
+        handleStatus(value);
     }
-    else if (tag == "sine/status") {
-        updateStatus(value.toString());
+}
+
+// ============================================================
+// 订阅 handler（write-viewmodel：私有成员函数，首行 LOG_DEBUG）
+// ============================================================
+
+void SineViewModel::handlePoint(const QVariant& value)
+{
+    LOG_DEBUG("SineViewModel", "sine/point received");
+
+    QVariantMap point = value.toMap();
+    double t = point["t"].toDouble();
+    double y = point["y"].toDouble();
+
+    m_buffer.append({t, y});
+    while (m_buffer.size() > MAX_BUFFER_SIZE) {
+        m_buffer.removeFirst();
     }
+
+    emit pointsChanged();
+}
+
+void SineViewModel::handleStatus(const QVariant& value)
+{
+    LOG_DEBUG("SineViewModel", QString("sine/status = %1").arg(value.toString()));
+    updateStatus(value.toString());
 }
 
 void SineViewModel::updateStatus(const QString& newStatus)
@@ -106,9 +124,12 @@ void SineViewModel::updateStatus(const QString& newStatus)
     emit statusColorChanged();
 }
 
+// ============================================================
+// View 输入事件（BaseViewModel 虚方法契约，senderId 走 EventIds 单源）
+// ============================================================
+
 void SineViewModel::onClicked(const QString& senderId)
 {
-    // senderId 契约：比较 SineViewEventIds 常量（View 传的是同一份单源常量）
     if (senderId == SineViewEventIds::StartButton) {
         Publish("sine/cmd/start", QVariant(true));
     } else if (senderId == SineViewEventIds::PauseButton) {
