@@ -17,6 +17,8 @@ add_executable(SinewaveDemo
     SineViewEventIds.h
     SineViewEventIdsQml.h
     SineViewEventIdsQml.cpp
+    SineQmlRegistration.h
+    SineQmlRegistration.cpp
     SineView.qml
     qml.qrc
     main.cpp

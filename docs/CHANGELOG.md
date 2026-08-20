@@ -1,5 +1,18 @@
 ﻿# 修改日志
 
+## 2026-08-18（模板修复：统一 QML 类型注册）
+
+### 变更范围
+- 将主项目的 `registerSineQmlTypes()` 统一注册入口同步到 QML 项目模板，避免模板重新引入 BaseViewModel 漏注册。
+
+### 主要修改
+- `framework-template-qml/demo/sinewave/SineQmlRegistration.h/.cpp`（新增）— 统一注册 BaseViewModel、SineViewModel 与 EventIds。
+- QML 模板 `main.cpp` 与 CMakeLists 改用统一注册入口；README 示例同步。
+
+### 验证
+- `verify_template_sync.py` 内容差异 0。
+- `create-mvvm-project --qml` 生成项目 x64 CMake 配置成功。
+
 ## 2026-08-18（审查修复：QML 脚手架 CMake 编码）
 
 ### 变更范围

@@ -143,18 +143,14 @@ MediatorMVAQt/                         （QML 变体）
 ```cpp
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
-#include "QmlViewModelRegistration.h"
-#include "SineViewModel.h"
-#include "SineViewEventIdsQml.h"
+#include "SineQmlRegistration.h"
 
 int main(int argc, char* argv[])
 {
     QGuiApplication app(argc, argv);
 
-    // 注册：QML 中 import MyFramework.Qml 1.0 后即可实例化 SineViewModel，
-    // 并访问 SineViewEventIds 单例（事件 senderId 与 C++ 常量同源）
-    MEDIATOR_REGISTER_QML_VIEWMODEL(SineViewModel, "MyFramework.Qml", 1, 0, "SineViewModel");
-    SineViewEventIdsQml::registerSingleton();
+    // 统一注册 BaseViewModel / SineViewModel / EventIds，避免多个入口漂移。
+    registerSineQmlTypes();
 
     QQmlApplicationEngine engine;
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));

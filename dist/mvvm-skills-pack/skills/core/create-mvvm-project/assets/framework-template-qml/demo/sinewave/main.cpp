@@ -3,11 +3,8 @@
 
 #include "AppContext.h"
 #include "Observe.h"
-#include "QmlViewModelRegistration.h"
 #include "SineModel.h"
-#include "SineViewModel.h"
-#include "BaseViewModel.h"
-#include "SineViewEventIdsQml.h"
+#include "SineQmlRegistration.h"
 
 /*
  * main.cpp（QML 变体 demo 启动器）
@@ -44,14 +41,8 @@ int main(int argc, char* argv[])
     ctx.AddComponent<SineModel>(nullptr, true);
 
     // ============================================================
-    // 3. QML 类型注册 — BaseViewModel 先注册（SineView.qml 的
-    //    `property BaseViewModel vm` 需要该类型可见），再注册 SineViewModel
-    //    （可实例化，作为 vm 的实际实例）；SineViewEventIds 注册为单例
-    //    （QML 事件 senderId 与 C++ 常量同源）。
     // ============================================================
-    MEDIATOR_REGISTER_QML_VIEWMODEL(BaseViewModel, "MyFramework.Qml", 1, 0, "BaseViewModel");
-    MEDIATOR_REGISTER_QML_VIEWMODEL(SineViewModel, "MyFramework.Qml", 1, 0, "SineViewModel");
-    SineViewEventIdsQml::registerSingleton();
+    registerSineQmlTypes();
 
     // ============================================================
     // 4. QML 引擎 — 加载声明式 View（SineView.qml → qrc:/main.qml）
