@@ -23,10 +23,7 @@
 #include "AppContext.h"
 #include "Observe.h"
 #include "SineModel.h"
-#include "SineViewModel.h"
-#include "BaseViewModel.h"
-#include "SineViewEventIdsQml.h"
-#include "QmlViewModelRegistration.h"
+#include "SineQmlRegistration.h"
 
 int main(int argc, char* argv[])
 {
@@ -40,13 +37,8 @@ int main(int argc, char* argv[])
     // 2. SineModel — 正弦波生成（独立线程）
     ctx.AddComponent<SineModel>(nullptr, true);
 
-    // 3. 注册 QML 类型：先注册基类 BaseViewModel（QML 中 property BaseViewModel vm
-    //    需要该类型可见），再注册 SineViewModel（可实例化，作为 vm 的实际实例）；
-    //    同时注册 SineViewEventIds QML 单例（SineView.qml 用 SineViewEventIds.startButton
-    //    等属性取 senderId，与 C++ 常量同源）
-    MEDIATOR_REGISTER_QML_VIEWMODEL(BaseViewModel, "MyFramework.Qml", 1, 0, "BaseViewModel");
-    MEDIATOR_REGISTER_QML_VIEWMODEL(SineViewModel, "MyFramework.Qml", 1, 0, "SineViewModel");
-    SineViewEventIdsQml::registerSingleton();
+    // 3. 统一注册 BaseViewModel / SineViewModel / EventIds。
+    registerSineQmlTypes();
 
     // 4. 加载 QML View（根对象即 SineView.qml 的 Item）
     QQmlApplicationEngine engine;

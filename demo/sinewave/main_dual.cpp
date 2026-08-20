@@ -35,9 +35,8 @@
 #include "SineViewModel.h"
 #include "SineView.h"
 #include "SineViewEventIds.h"
-#include "SineViewEventIdsQml.h"
+#include "SineQmlRegistration.h"
 #include "Logger.h"
-#include "QmlViewModelRegistration.h"
 
 #include <QApplication>
 #include <QQuickWidget>
@@ -90,12 +89,10 @@ int main(int argc, char* argv[])
     auto* sharedVm = ctx.AddComponent<SineViewModel>();
 
     // ============================================================
-    // 4. 注册 SineViewModel QML 类型 与 SineViewEventIds QML 单例
-    //    （SineView.qml 默认自建 vm 依赖该注册；随后注入共享 VM 覆盖；
-    //     单例注册必须在 QQuickWidget 加载 QML 之前完成）
+    // 4. 统一注册 BaseViewModel / SineViewModel / EventIds。
+    //    必须在 QQuickWidget 加载 QML 之前完成。
     // ============================================================
-    MEDIATOR_REGISTER_QML_VIEWMODEL(SineViewModel, "MyFramework.Qml", 1, 0, "SineViewModel");
-    SineViewEventIdsQml::registerSingleton();
+    registerSineQmlTypes();
 
     // ============================================================
     // 5. 窗口 A：Widgets SineView（外部注入共享 VM）

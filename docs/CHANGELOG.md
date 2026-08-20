@@ -1,5 +1,20 @@
 ﻿# 修改日志
 
+## 2026-08-18（审查修复：统一 QML 类型注册）
+
+### 变更范围
+- 修复全面 QA 发现的 DualDemo QML 基类漏注册问题。
+
+### 主要修改
+- `demo/sinewave/SineQmlRegistration.h/.cpp`（新增）— 统一注册 BaseViewModel、SineViewModel 与 EventIds，供 QML/Dual 两个入口复用，防止注册列表漂移。
+- `main_qml.cpp` / `main_dual.cpp` — 改用统一注册入口；DualDemo 不再报 `BaseViewModel is not a type`。
+- `tests/SineViewEventIdsQmlTests.cpp` — 新增统一注册入口的真实 QQmlEngine 回归测试。
+
+### 验证
+- `SineViewEventIdsQmlTests`：统一注册后 QML 可创建 `property BaseViewModel vm: SineViewModel {}`。
+- DualDemo：offscreen + Qt bin 环境完整跑过 8 秒同步时间线（running points=14 → stopped points=29）。
+- QML/Dual 两个目标构建通过。
+
 ## 2026-08-18（Skills 结构：write-qml-style 归入 core）
 
 ### 变更范围

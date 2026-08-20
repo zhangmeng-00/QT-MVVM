@@ -5,6 +5,7 @@
 
 #include "SineViewEventIds.h"
 #include "SineViewEventIdsQml.h"
+#include "SineQmlRegistration.h"
 
 /*
  * SineViewEventIdsQmlTests —— 验证 QML 桥接单例与 C++ 常量单源一致
@@ -111,6 +112,33 @@ private slots:
         QCOMPARE(obj->property("amplitudeSlider").toString(), SineViewEventIds::AmplitudeSlider);
         QCOMPARE(obj->property("phaseSlider").toString(), SineViewEventIds::PhaseSlider);
         QCOMPARE(obj->property("sampleCountSlider").toString(), SineViewEventIds::SampleCountSlider);
+    }
+
+    /*
+     * Given：统一 QML 类型注册入口
+     * When：QML 声明基类属性并实例化具体 ViewModel
+     * Then：BaseViewModel / SineViewModel / EventIds 均可见，组件可创建
+     */
+    void centralRegistrationExposesBaseAndConcreteViewModel()
+    {
+        registerSineQmlTypes();
+
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData(QByteArray(
+            "import MyFramework.Qml 1.0\n"
+            "import QtQml 2.15\n"
+            "QtObject {\n"
+            "    property BaseViewModel vm: SineViewModel {}\n"
+            "    property string startId: SineViewEventIds.startButton\n"
+            "}\n"),
+            QUrl(QStringLiteral("qrc:/SineQmlRegistrationTests.qml")));
+
+        QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+        QScopedPointer<QObject> obj(component.create());
+        QVERIFY(obj);
+        QVERIFY(obj->property("vm").value<QObject*>() != nullptr);
+        QCOMPARE(obj->property("startId").toString(), SineViewEventIds::StartButton);
     }
 };
 

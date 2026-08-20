@@ -201,18 +201,31 @@ if(MEDIATOR_ENABLE_QML)
         ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewEventIds.h
         ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewEventIdsQml.h
         ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewEventIdsQml.cpp
+        ${CMAKE_SOURCE_DIR}/demo/sinewave/SineQmlRegistration.h
+        ${CMAKE_SOURCE_DIR}/demo/sinewave/SineQmlRegistration.cpp
+        ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewModel.h
+        ${CMAKE_SOURCE_DIR}/demo/sinewave/SineViewModel.cpp
     )
 
     target_include_directories(SineViewEventIdsQmlTests
         PRIVATE
             ${CMAKE_SOURCE_DIR}/demo/sinewave
+            ${CMAKE_SOURCE_DIR}/core
+            ${CMAKE_SOURCE_DIR}/core/actor
+            ${CMAKE_SOURCE_DIR}/core/mediator
+            ${CMAKE_SOURCE_DIR}/core/policy
+            ${CMAKE_SOURCE_DIR}/core/viewmodel
+            ${CMAKE_SOURCE_DIR}/ext/qml
     )
 
     target_link_libraries(SineViewEventIdsQmlTests
         PRIVATE
             Qt${QT_VERSION_MAJOR}::Core
+            Qt${QT_VERSION_MAJOR}::Gui
             Qt${QT_VERSION_MAJOR}::Qml
             Qt${QT_VERSION_MAJOR}::Test
+            MediatorCore
+            MediatorQml
     )
 
     add_test(

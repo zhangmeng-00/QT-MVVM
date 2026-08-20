@@ -58,6 +58,8 @@ if(MEDIATOR_ENABLE_QML)
         SineViewEventIds.h
         SineViewEventIdsQml.h
         SineViewEventIdsQml.cpp
+        SineQmlRegistration.h
+        SineQmlRegistration.cpp
         qml/main_qml.cpp
         qml/qml.qrc
     )
@@ -107,6 +109,8 @@ if(MEDIATOR_ENABLE_QML)
         SineViewEventIds.h
         SineViewEventIdsQml.h
         SineViewEventIdsQml.cpp
+        SineQmlRegistration.h
+        SineQmlRegistration.cpp
         SineView.h
         SineView.cpp
         main_dual.cpp
