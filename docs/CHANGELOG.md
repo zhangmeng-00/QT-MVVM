@@ -1,5 +1,18 @@
 ﻿# 修改日志
 
+## 2026-08-18（审查修复：QML 脚手架 CMake 编码）
+
+### 变更范围
+- 修复 `create-mvvm-project --qml` 生成的根 CMakeLists 带 UTF-8 BOM、导致 CMake 无法解析的问题。
+
+### 主要修改
+- `create_project.py` — CMakeLists/.cmake/.in 始终写无 BOM UTF-8；其他中文文档保留项目既有 BOM 策略。
+- `tests/CreateProjectScriptTests.py`（新增）— 锁定 CMake 无 BOM与中文 Markdown BOM 策略，并接入 CTest。
+
+### 验证
+- Python 回归测试 2/2 通过。
+- `--qml` 生成项目根 CMakeLists 无 BOM，x64 CMake 配置成功。
+
 ## 2026-08-18（审查修复：统一 QML 类型注册）
 
 ### 变更范围

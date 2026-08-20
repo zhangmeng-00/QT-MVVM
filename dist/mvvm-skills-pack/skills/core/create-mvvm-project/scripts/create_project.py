@@ -16,7 +16,10 @@ TEXT_SUFFIXES = {".txt", ".md", ".cmake", ".in", ".h", ".hpp", ".cpp", ".ui", ".
 
 
 def write_text_with_project_encoding(path: Path, text: str) -> None:
-    encoding = "utf-8-sig" if any("\u4e00" <= char <= "\u9fff" for char in text) else "utf-8"
+    # CMake 入口不接受 UTF-8 BOM；其余中文文档保持项目既有 BOM 策略。
+    is_cmake_text = path.name == "CMakeLists.txt" or path.suffix.lower() in {".cmake", ".in"}
+    has_chinese = any("\u4e00" <= char <= "\u9fff" for char in text)
+    encoding = "utf-8" if is_cmake_text or not has_chinese else "utf-8-sig"
     path.write_text(text, encoding=encoding)
 
 

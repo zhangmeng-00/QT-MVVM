@@ -235,3 +235,12 @@ if(MEDIATOR_ENABLE_QML)
             $<TARGET_FILE:SineViewEventIdsQmlTests>
     )
 endif()
+
+# 脚手架脚本回归：确认 CMakeLists 始终写成无 BOM UTF-8。
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(
+        NAME CreateProjectScriptTests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/CreateProjectScriptTests.py
+    )
+endif()
