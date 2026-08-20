@@ -1,5 +1,19 @@
 ﻿# 修改日志
 
+## 2026-08-18（审查修复：文档契约同步）
+
+### 变更范围
+- 修正全面审查发现的 Model/ViewModel 订阅契约、QML 样式归属、测试计数与历史经验条目。
+
+### 主要修改
+- `dist/mvvm-skills-pack/README.md` — 分开说明 BaseModel 与 BaseViewModel 的 SetupSubscriptions 契约，避免再次向 ViewModel 教授 `RegisterHandlers`。
+- `docs/常见问题.md` — 标记 2026-07-21 ViewModel RegisterHandlers 条目为历史方案，不再作为实现指导。
+- `docs/qml-extension-verification.md` — 更新为 10/10 测试、write-qml-style 位于 core、统一 QML 注册入口与脚手架编码回归证据。
+- `docs/skills-pack-current-state.md` — 修正为 13 core + 2 companions，并记录 Model/ViewModel 不同订阅契约。
+
+### 验证
+- 文档扫描无 `write-qml-style` 位于 companions、旧 12+3 计数或未区分的 SetupSubscriptions 规则残留。
+
 ## 2026-08-18（模板修复：统一 QML 类型注册）
 
 ### 变更范围

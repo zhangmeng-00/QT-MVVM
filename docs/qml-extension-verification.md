@@ -66,7 +66,7 @@
 |------|------|------|
 | T12 write-qml-view skill | 位于 core/，11 节 | 通过 |
 | T13 design-qml-binding skill | 位于 core/，8 行决策矩阵 | 通过 |
-| T14 write-qml-style skill | 位于 companions/，9 节，verify 脚本校验通过 | 通过 |
+| T14 write-qml-style skill | 位于 core/，与 write-view-style 对称；9 节，verify 脚本校验通过 | 通过 |
 | T15 create-mvvm-project --qml | 默认 Widgets；diff 验证两个模板差异符合预期 | 通过 |
 | T16 refactor-to-mvvm-project | QML 渐进迁移路径（QQuickWidget 承载） | 通过 |
 | T17 design-mvvm-framework | QML/Widgets 分流指导 | 通过 |
@@ -100,7 +100,7 @@ sync-check #2 stopped  points=29
 ### 3.1 ctest 全量输出摘要（截至最近一次全量运行）
 
 ```
-ctest: 9/9 套件通过
+ctest: 10/10 套件通过
 ```
 
 | 序号 | 套件 | 结果 |
@@ -114,6 +114,7 @@ ctest: 9/9 套件通过
 | 7 | QmlMediatorBridgeTests | 通过 |
 | 8 | QmlPerfBenchmark | 通过 |
 | 9 | SineViewEventIdsQmlTests | 通过 |
+| 10 | CreateProjectScriptTests | 通过 |
 
 ### 3.2 关键测试说明
 
@@ -124,6 +125,7 @@ ctest: 9/9 套件通过
 | QmlMediatorBridgeTests | 9/9，覆盖白名单拒绝、引擎线程回调解派、析构清理 |
 | SinewaveDemoTests | 回归保护 demo 语义不受 QML 扩展影响 |
 | SineViewEventIdsQmlTests | 验证 QML singleton 的所有 EventIds 属性与 C++ 单源常量一致 |
+| CreateProjectScriptTests | 验证含中文注释的 CMakeLists 始终使用无 BOM UTF-8；中文 Markdown 保留项目既有 BOM 策略 |
 
 ---
 
@@ -165,6 +167,8 @@ ctest: 9/9 套件通过
 | sync-check #2 | stopped | points=29 |
 
 - 关键验证点：注入校验 ok；两个视图无串扰，数据同步正确。
+- 注册回归：`main_qml.cpp` 与 `main_dual.cpp` 统一调用 `registerSineQmlTypes()`，防止 BaseViewModel/SineViewModel/EventIds 注册列表漂移。
+- offscreen + Qt bin 环境下完整跑过 8 秒时间线：running points=14 → stopped points=29。
 
 ---
 
@@ -176,7 +180,7 @@ ctest: 9/9 套件通过
 |-------|------|------|
 | write-qml-view | core/ | 11 节 |
 | design-qml-binding | core/ | 8 行决策矩阵 |
-| write-qml-style | companions/ | 9 节（verify 脚本校验通过） |
+| write-qml-style | core/ | 9 节（verify 脚本校验通过） |
 
 ### 6.2 修改 Skill（6 个）
 
@@ -228,7 +232,7 @@ ctest: 9/9 套件通过
 | 5 | QML Skills（3 新增 + 6 修改 + 模板变体） | ✅ | T12~T22，verify 脚本通过；EventIds 单源与 Qt 通用载荷原则已同步 |
 | 6 | 模板同步（内容差异 0） | ✅ | T22，verify_template_sync.py |
 | 7 | QML demo 冒烟（单视图 + 双视图） | ✅ | T23（6s）、T24（14s，双 sync-check 通过） |
-| 8 | 全量测试 9/9 套件通过 | ✅ | ctest 输出摘要（见 §3.1） |
+| 8 | 全量测试 10/10 套件通过 | ✅ | ctest 输出摘要（见 §3.1） |
 | 9 | MEDIATOR_ENABLE_QML OFF 零影响 / ON 构建成功 | ✅ | §4.1 |
 | 10 | 最终验证文档交付 | ✅ | 本文档（9 节齐全） |
 

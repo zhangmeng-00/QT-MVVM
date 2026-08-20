@@ -296,8 +296,8 @@ $design-taste-frontend
 - Qt 基础类型（`bool` / `int` / `double` / `QString` / `QColor` / `QByteArray`）→ `QVariantMap` → `QVariantList` → 自定义类型。
 - 自定义类型仅在通用类型无法清晰表达时准入，且必须 `Q_DECLARE_METATYPE`、必要时 `qRegisterMetaType<T>()`，并在消息契约中说明准入理由。
 - 自定义类型发布到 Mediator 前必须注册到 Qt 元对象系统。
-- `SetupSubscriptions()` 只做 `Subscribe(...)` 和 `RegisterHandlers({...})`。
-- `RegisterHandlers({...})` 只保留 tag 到私有 handler 的映射，lambda 只转发。
+- `BaseModel::SetupSubscriptions()` 只做 `Subscribe(...)` 和 `RegisterHandlers({...})`；handler 映射的 lambda 只转发到私有函数。
+- `BaseViewModel::SetupSubscriptions()` 只做 `Subscribe(...)`；`ObserveData(tag, value)` 按 tag 分派到私有 handler（BaseViewModel 不提供 `RegisterHandlers`）。
 
 ## 发布建议
 

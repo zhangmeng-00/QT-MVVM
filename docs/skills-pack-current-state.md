@@ -58,7 +58,7 @@ dist/mvvm-skills-pack/skills/
 | # | 位置 | 偏差点 | 严重度 |
 |---|------|--------|--------|
 | B1 | `MANIFEST.md` | ~~Core/Companion 清单和模板资产未同步 QML 扩展~~ → **已修复**：当前列出 13 个 core、2 个 companions、8 个 governance，并列出 `framework-template-qml/` | 已解决 |
-| B2 | `README.md` | ~~数量、分组、QML 红线与流程未同步~~ → **已修复**：当前列出 12+3、QML 工作流、事件/数据双通道、EventIds、消息载荷优先级与 QML 红线 | 已解决 |
+| B2 | `README.md` | ~~数量、分组、QML 红线与流程未同步~~ → **已修复**：当前列出 13 core + 2 companions、QML 工作流、事件/数据双通道、EventIds、消息载荷优先级、Model/ViewModel 不同订阅注册契约与 QML 红线 | 已解决 |
 
 ### C. 中风险偏差（已修复）
 
