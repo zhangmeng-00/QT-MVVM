@@ -1,5 +1,16 @@
 ﻿# 修改日志
 
+## 2026-08-18（计划：Sinewave Demo 覆盖式重写）
+
+### 变更范围
+- 为 Sinewave Demo 覆盖式重写制定分步实施计划。
+
+### 主要修改
+- `docs/superpowers/plans/2026-08-18-sinewave-demo-rewrite.md`（新增）— 4 个任务：SineModel handler 纯转发重构、SineViewModel ObserveData 分派重构、两套模板同步、全量验证与发布包。
+
+### 验证
+- 计划自审通过：规格 §4.1/4.2/7 全部覆盖，无占位，类型一致。
+
 ## 2026-08-18（规格：Sinewave Demo 覆盖式重写）
 
 ### 变更范围
