@@ -1,5 +1,16 @@
 ﻿# 修改日志
 
+## 2026-08-18（规格：Sinewave Demo 覆盖式重写）
+
+### 变更范围
+- 按当前 MVVM Skills 覆盖式重写 Sinewave Demo 的规格设计。
+
+### 主要修改
+- `docs/superpowers/specs/2026-08-18-sinewave-demo-rewrite-design.md`（新增）— 固定消息契约、Policy、组件职责、EventIds、Widgets/QML/双视图三入口、分层红线、Skills 调用顺序与测试范围。
+
+### 验证
+- 规格自审通过：无占位、契约与职责一致、范围限定在 demo 与两套模板、无歧义。
+
 ## 2026-08-18（发布包：审查修复同步）
 
 ### 变更范围
