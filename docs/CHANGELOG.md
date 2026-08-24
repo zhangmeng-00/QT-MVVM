@@ -1,5 +1,16 @@
 ﻿# 修改日志
 
+## 2026-08-18（规格：Bootstrap 全局组件装配）
+
+### 变更范围
+- 定义 `Bootstrap::InstallAll(AppContext&)` / `Bootstrap::Shutdown(AppContext&)` 全局 Model、设备与服务组装规则。
+
+### 主要修改
+- `docs/superpowers/specs/2026-08-18-bootstrap-assembly-design.md`（新增）— 固定启动流程、职责边界、CoreObjects、幂等/生命周期/配置规则、Sinewave 示例、Skills 落点和验证标准。
+
+### 验证
+- 规格自审通过：无占位、与 AppContext::AddComponent/ConnectObserve 实际行为一致、Widgets/QML 启动顺序一致。
+
 ## 2026-08-18（Demo 重写：按 Skills 覆盖式重构）
 
 ### 变更范围
