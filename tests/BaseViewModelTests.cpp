@@ -41,18 +41,18 @@ public:
     double lastValue = 0.0;
     QString lastValueSenderId;
 
-protected:
-    void ProcessData(const QString& tag, const QVariant& value) override
-    {
-        if (tag == QStringLiteral("test/value")) {
-            processedValue = value.toInt();
-            processedThread = QThread::currentThread();
-        }
-    }
-
 public:
     int processedValue = 0;
     QThread* processedThread = nullptr;
+
+    void setupHandlers()
+    {
+        RegisterHandler(QStringLiteral("test/value"),
+                        [this](const QVariant& value) {
+                            processedValue = value.toInt();
+                            processedThread = QThread::currentThread();
+                        });
+    }
 
     void onClicked(const QString& senderId) override
     {
@@ -171,9 +171,19 @@ private slots:
     void queuedDataRunsOnViewModelThread()
     {
         TestVM vm;
+        vm.setupHandlers();
         vm.OnDataReceived(QStringLiteral("test/value"), QVariant(42));
         QTRY_COMPARE(vm.processedValue, 42);
         QCOMPARE(vm.processedThread, vm.thread());
+    }
+
+    void unregisteredTagIsIgnored()
+    {
+        TestVM vm;
+        vm.setupHandlers();
+        vm.OnDataReceived(QStringLiteral("test/unknown"), QVariant(42));
+        QTest::qWait(20);
+        QCOMPARE(vm.processedValue, 0);
     }
 };
 

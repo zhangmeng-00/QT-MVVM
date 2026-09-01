@@ -225,14 +225,13 @@ void LogListViewModel::SetupSubscriptions()
 {
     // 使用 AlwaysPolicy(true) 实现 Sticky 功能（新订阅者能收到之前的值）
     Subscribe(m_subscribeTag, QVariant::fromValue(QList<LogEntry>()), std::make_shared<AlwaysPolicy>(true));
+
+    RegisterHandler(m_subscribeTag,
+                    [this](const QVariant& value) { handleLogEntries(value); });
 }
 
-void LogListViewModel::ProcessData(const QString& tag, const QVariant& value)
+void LogListViewModel::handleLogEntries(const QVariant& value)
 {
-    if (tag != m_subscribeTag) {
-        return;
-    }
-
     const QList<LogEntry> logs = value.value<QList<LogEntry>>();
     m_tableModel->setLogEntries(logs);
 }

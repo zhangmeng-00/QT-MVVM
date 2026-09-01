@@ -9,24 +9,16 @@
  * ============================================================
  * 继承 ActorObserve，通过 Publish 发布日志
  *
- * 使用方式：
- *   Logger::instance().info("ModuleName", "message");
- *   Logger::error("Modbus", "Connection failed");
- *
- * 便捷宏（推荐）：
- *   LOG_DEBUG("Module", "message")
- *   LOG_INFO("Module", "message")
- *   LOG_WARN("Module", "message")
- *   LOG_ERROR("Module", "message")
+ * 由应用 Bootstrap 通过 AppContext 托管，并显式注入需要日志的组件。
  */
 class Logger : public ActorObserve {
     Q_OBJECT
 public:
-    // 单例访问
-    static Logger* instance() {
-        static Logger inst;
-        return &inst;
-    }
+    explicit Logger(QObject* parent = nullptr)
+        : ActorObserve(parent)
+    {}
+
+    void shutdown() {}
 
     // 设置发布 tag（默认 "user/logging"）
     void setPublishTag(const QString& tag) { m_publishTag = tag; }
@@ -69,9 +61,3 @@ private:
     QString m_publishTag = QStringLiteral("user/logging");
 };
 
-// 便捷宏
-#define LOG_DEBUG(module, message) do { Logger::instance()->debug(module, message); } while(0)
-#define LOG_INFO(module, message)  do { Logger::instance()->info(module, message);  } while(0)
-#define LOG_WARN(module, message)  do { Logger::instance()->warn(module, message);  } while(0)
-#define LOG_ERROR(module, message) do { Logger::instance()->error(module, message); } while(0)
-#define LOG_FATAL(module, message) do { Logger::instance()->fatal(module, message); } while(0)

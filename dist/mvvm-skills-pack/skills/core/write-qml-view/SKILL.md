@@ -41,6 +41,8 @@ description: "Use when implementing a QML View layer (.qml file) with declarativ
 - 预留 QML 样式接口（Material/Universal 主题、Palette、自定义样式文件），具体样式填充交给 `write-qml-style`。
 - 不写业务逻辑。
 - 不直接调用 Model。
+- **不创建、不获取全局共享 Model**：全局 Model 由 `Bootstrap::InstallAll` 经 `AddComponent` 创建；QML View 不得调用 `Bootstrap` getter 获取 Model 并跨层直接调用。
+- **只创建自己的 ViewModel**：QML View 声明/实例化自己的 ViewModel，不创建其他全局组件。
 - 默认不直接 `publish()`，除非 QmlMediatorBridge 轻量场景明确需要。
 - ViewModel 不应加载样式或设置控件样式。
 
@@ -130,6 +132,7 @@ Item {
 - [ ] senderId 是否全部来自 EventIds 单例，QML 无裸字符串。
 - [ ] 是否预留样式接口（Material/Universal / Palette / 样式文件）。
 - [ ] 是否没有业务逻辑和 Model 调用。
+- [ ] 是否未创建/获取全局共享 Model、未调用 `Bootstrap` getter（只创建自己的 ViewModel）。
 - [ ] `Q_INVOKABLE` 调用是否显式传全参数，未依赖 C++ 默认参数。
 
 ## 不负责

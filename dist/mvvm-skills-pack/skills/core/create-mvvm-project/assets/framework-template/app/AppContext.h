@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <QObject>
 #include <QThread>
@@ -29,6 +29,16 @@ public:
 
     // --------- 线程安全：所有 mediator 调用都走这里 ----------
     void ConnectObserve(Observe* obs);
+
+    /*
+     * 移除并销毁托管组件
+     *
+     * 参数说明：
+     *   - component：由 AddComponent() 创建的 QObject
+     *
+     * 返回值：组件是否已在其所属线程安全销毁。
+     */
+    bool RemoveComponent(QObject* component);
 
     // 线程安全 wrapper：所有 mediator 调用都走这里
     template<typename Fn>

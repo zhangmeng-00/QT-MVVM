@@ -31,14 +31,12 @@ add_executable(BaseViewModelTests
 target_include_directories(BaseViewModelTests
     PRIVATE
         ${CMAKE_SOURCE_DIR}/demo/sinewave
-        ${CMAKE_SOURCE_DIR}/app/log
 )
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui)
 
 target_link_libraries(BaseViewModelTests
     PRIVATE
         MediatorCore
-        MediatorLogging
-        MediatorRuntime
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Gui
         Qt${QT_VERSION_MAJOR}::Test
@@ -86,67 +84,37 @@ if(WIN32 AND TARGET MediatorBenchmark)
     endif()
 endif()
 
-add_executable(ModbusModuleTests
-    ModbusModuleTests.cpp
-)
-
-target_link_libraries(ModbusModuleTests
-    PRIVATE
-        MediatorModbus
-        Qt${QT_VERSION_MAJOR}::Test
-)
-
-add_test(
-    NAME ModbusModuleTests
-    COMMAND ${CMAKE_COMMAND} -E env
-        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
-        $<TARGET_FILE:ModbusModuleTests>
-)
-
+if(MEDIATOR_LOGGING_CORE_EFFECTIVE)
 add_executable(SinewaveDemoTests
     SinewaveDemoTests.cpp
     ${CMAKE_SOURCE_DIR}/demo/sinewave/SineModel.cpp
-    ${CMAKE_SOURCE_DIR}/app/log/Logger.cpp
 )
 
 target_include_directories(SinewaveDemoTests
     PRIVATE
         ${CMAKE_SOURCE_DIR}/demo/sinewave
-        ${CMAKE_SOURCE_DIR}/app/log
 )
 
 target_link_libraries(SinewaveDemoTests
     PRIVATE
         MediatorCore
-        MediatorLogging
+        MediatorLoggingCore
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Test
 )
-
 add_test(
     NAME SinewaveDemoTests
     COMMAND ${CMAKE_COMMAND} -E env
         "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
         $<TARGET_FILE:SinewaveDemoTests>
 )
+endif()
 
-add_executable(LogListViewModelTests
-    LogListViewModelTests.cpp
-)
-
-target_link_libraries(LogListViewModelTests
-    PRIVATE
-        MediatorLogging
-        Qt${QT_VERSION_MAJOR}::Core
-        Qt${QT_VERSION_MAJOR}::Test
-)
-
-add_test(
-    NAME LogListViewModelTests
-    COMMAND ${CMAKE_COMMAND} -E env
-        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
-        $<TARGET_FILE:LogListViewModelTests>
-)
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    add_executable(LogListViewModelTests LogListViewModelTests.cpp)
+    target_link_libraries(LogListViewModelTests PRIVATE MediatorLoggingUi Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
+    add_test(NAME LogListViewModelTests COMMAND ${CMAKE_COMMAND} -E env "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}" $<TARGET_FILE:LogListViewModelTests>)
+endif()
 
 # QmlMediatorBridgeTests 依赖 QML 门控：仅在 MEDIATOR_ENABLE_QML=ON 时构建，
 # 保证默认（纯 Widgets）构建零 Qml 依赖、零额外测试目标。
@@ -248,3 +216,5 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/CreateProjectScriptTests.py
     )
 endif()
+
+

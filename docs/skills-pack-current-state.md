@@ -2,7 +2,7 @@
 
 > 用途：供你（用户）判断当前 Skills 包与最初设计（`docs/superpowers/specs/`）的偏差，决定后续修改方向。
 > 初始审计日期：2026-08-13  
-> 最后同步日期：2026-08-18
+> 最后同步日期：2026-08-24
 > 审计范围：`dist/mvvm-skills-pack/` 全部 skill + 包级文档，对照 `docs/superpowers/specs/` 原始设计规格
 
 ---
@@ -17,7 +17,7 @@ dist/mvvm-skills-pack/skills/
 │   ├── design-mvvm-framework        # 总纲编排（新增 View 技术栈分流）
 │   ├── design-mediator-message      # tag/type 契约（新增 Qt 通用类型优先原则）
 │   ├── design-mediator-policy       # 订阅策略
-│   ├── write-app-bootstrapper       # 启动器（新增 QML 引擎注册路径）
+│   ├── write-app-bootstrapper       # 应用层 Bootstrap + Widgets/QML 启动生命周期
 │   ├── write-model                  # Model（未变）
 │   ├── write-viewmodel              # ViewModel（新增 QML 注册指导 + 虚方法契约）
 │   ├── write-view                   # Widgets View（已改虚方法契约）
@@ -46,8 +46,8 @@ dist/mvvm-skills-pack/skills/
 
 | 项 | 说明 |
 |----|------|
-| **write-viewmodel 契约修复** | 原始设计写"SetupSubscriptions 只含 Subscribe + RegisterHandlers"，但 BaseViewModel 无 RegisterHandlers（仅 BaseModel 有）。已改为 ObserveData 分派模式，与真实源码一致 |
-| **write-app-bootstrapper 路径** | 原始设计写"编写 ModelBootstrapper"，该框架不存在。已改为 `AppContext::AddComponent<T>()` 路径，无残留 |
+| **write-viewmodel 契约修复** | `BaseViewModel` 已补齐与 `BaseModel` 一致的 `RegisterHandler(s)` 和 Enqueue/Drain 分发；派生 ViewModel 不再覆盖 `ObserveData` |
+| **write-app-bootstrapper 路径** | 原始设计中的框架级 `ModelBootstrapper` 已由应用 target 内的 `Bootstrap.h/.cpp` 契约取代：`InstallAll` 在 View/QML 加载前通过 `AppContext::AddComponent<T>()` 装配全局 Model，`Shutdown` 在 `app.exec()` 返回后反向关闭资源并 `RemoveComponent`，清空状态且支持再次安装；Bootstrap 不放入 `app/`，也不创建 View/ViewModel |
 | **write-view 虚方法契约** | 原始设计写"事件转发给 ViewModel 公共入口"。已改为"控件事件只调 BaseViewModel 虚方法（onClicked 等）"，与 12 个 `Q_INVOKABLE virtual` 方法一致 |
 | **8 个 governance skill** | 齐全、职责一致、均有禁止事项+自查清单、frontmatter 仅 name/description |
 | **project-mvvm-contract QML 红线** | 已加三条 QML 红线（View 不调 Model / JS 不写业务 / Bridge 白名单例外），符合你的要求 |
@@ -96,11 +96,16 @@ dist/mvvm-skills-pack/skills/
 | design-mediator-message 类型原则 | 你要求"优先 Qt 通用类型" | ✅ 有意，符合需求 |
 | project-mvvm-contract QML 红线 | 你要求 | ✅ 有意，符合需求 |
 | framework-template-qml 变体 | QML 扩展 | ✅ 有意 |
+| 应用层 Bootstrap 契约 | 已验证的 `demo/sinewave/Bootstrap.h/.cpp` 与 Widgets/QML 启动流程；AppContext 托管跨线程删除，日志在所属线程关闭 SQLite，QML 含 Logger tag 与失败清理 | ✅ 两个 create-mvvm-project 模板已于 2026-08-24 同步 |
 
 **仍需要你判断的（结构偏好，非功能缺陷）**：
 1. **D1-D7、D10**：是否统一所有 skill 的节结构、description 双语风格，以及 design-mediator-policy 的线程/重入约束。
 
 ---
+
+## Lifecycle synchronization note (2026-08-24)
+
+The verified Bootstrap contract now covers AppContext-owned cross-thread removal, reverse resource shutdown followed by `RemoveComponent()`, pointer/context reset, and reinstall support. The QML template sets the Logger tag and shuts down before returning on load failure. Both logging targets require Qt Sql; the QML template intentionally keeps only the no-UI `LogModel`. The seven lifecycle skills and the global Codex mirror are synchronized with the package.
 
 ## 四、建议的下一步（供你选择）
 

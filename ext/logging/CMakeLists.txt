@@ -3,7 +3,7 @@
 #
 # Purpose: Subscribe to log messages via Mediator, persist to SQLite, provide UI list display
 
-add_library(MediatorLogging STATIC
+add_library(MediatorLoggingUi STATIC
     LogModel.h
     LogModel.cpp
     LogListViewModel.h
@@ -13,17 +13,18 @@ add_library(MediatorLogging STATIC
     LogListView.ui
 )
 
-target_include_directories(MediatorLogging
+target_include_directories(MediatorLoggingUi
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-target_link_libraries(MediatorLogging
+target_link_libraries(MediatorLoggingUi
     PUBLIC
         MediatorCore
+        MediatorLoggingCore
         MediatorBinding
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Widgets
         Qt${QT_VERSION_MAJOR}::Sql
 )
 
-target_compile_features(MediatorLogging PUBLIC cxx_std_17)
+target_compile_features(MediatorLoggingUi PUBLIC cxx_std_17)

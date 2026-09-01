@@ -35,6 +35,7 @@ description: "Use when implementing planned Qt/MVVM code, feature work, bug fixe
 - 修 bug 必须追根因。
 - **事件一律走 `BaseViewModel` 基类虚方法**：View 不得直接调用具体 ViewModel 子类的业务方法（`start()` / `stop()` 等）。
 - **senderId 使用 EventIds 契约**：集中定义的常量（C++ `SineViewEventIds::StartButton` / QML `SineViewEventIds.startButton`），禁止在 `.cpp` / `.qml` 散落裸字符串。
+- **新增全局组件时必须同步更新装配**：在 `Bootstrap::CoreObjects` 增加成员、在 `Bootstrap::InstallAll` 按依赖顺序 `AddComponent`、在 `Bootstrap::Shutdown` 按反向顺序关闭线程绑定资源并 `RemoveComponent`，随后清空指针/上下文状态以支持再次安装，并补充/更新对应测试。
 
 ## 禁止事项
 
@@ -49,4 +50,5 @@ description: "Use when implementing planned Qt/MVVM code, feature work, bug fixe
 - [ ] 是否只实现当前切片。
 - [ ] 是否调用了正确的专项 skill（含 QML 路径的 `write-qml-view` / `design-qml-binding`）。
 - [ ] 是否未在 View 中调用具体 VM 业务方法、未散落裸 senderId。
+- [ ] 新增全局组件时是否同步更新 `Bootstrap::CoreObjects` / `InstallAll` 安装顺序 / `Shutdown` 反向关闭与移除 / 状态清理与重装测试。
 - [ ] 是否更新 `docs/todo.md` 进度。

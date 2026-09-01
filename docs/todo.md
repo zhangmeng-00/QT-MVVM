@@ -1,5 +1,12 @@
 # TODO
 
+## 当前任务（核心边界与可选日志拆分）
+- [x] 日志关闭时 Core/Runtime/核心测试/Sinewave Widgets Demo 可构建。
+- [x] LoggingCore-only 与 LoggingUi 自动启用 Core 的配置可构建。
+- [x] Core 与 Runtime 活动源码不再引用 Logger/LogEntry，活动构建无 Modbus。
+- [ ] 同步 Widgets/QML 项目模板与 skills，移除旧 Logger 单例和 LOG_* 宏。
+- [ ] 完成 Logger 生命周期专项测试、QML 矩阵和最终全量验证。
+
 ## 当前任务（BaseViewModel 队列分发与 Model 生命周期修复）
 - [x] 为 BaseViewModel 增加与 BaseModel 一致的线程安全队列分发；验证事件可在所属线程执行且排队失败可恢复。
 - [x] 修复 BaseModel/BaseViewModel 生命周期边界；验证 initialize 幂等、shutdown 后拒绝新消息、未知 tag 可诊断。
@@ -684,4 +691,11 @@
 - 测试：安装器测试覆盖空目标失败、默认 23 个 Skills、CoreOnly 13 个、NoGovernance 15 个、NoCompanions 21 个、外部文件保留和 SKILL.md 无 BOM。
 - 发布：README、MANIFEST、CHANGELOG 已同步；ZIP 已重新生成并检查禁止内容。
 - 剩余边界：未启动 DeepSeek Harness 客户端；本次仅验证标准 `SKILL.md` 目录兼容性。
+
+## 当前任务（BaseViewModel 注册式队列分发）
+- [x] 用编译失败确认 `BaseViewModel` 缼少 `RegisterHandler(s)`
+- [x] 补齐 `ObserveData -> Enqueue -> Drain -> handler` 分发链路
+- [x] 迁移 Sine、Sensor 和日志列表 ViewModel，删除手写 tag 分派
+- [x] 同步两套项目模板、`write-viewmodel` skill 与框架说明
+- [x] 完成核心与日志 UI 行为验证、skill 结构验证；记录模板全量同步的既有日志模块差异
 

@@ -27,7 +27,7 @@ MediatorCore (Qt5::Core)
 
 MediatorRuntime (Qt5::Core + MediatorCore)
 └── app/
-    ├── AppContext  — Mediator 线程管理、组件注册
+    ├── AppContext  — Mediator 线程管理、组件注册与跨线程安全移除
     └── log/Logger  — 结构化日志（单例，通过 Mediator 发布）
 
 MediatorBinding (Qt5::Widgets + MediatorCore)
@@ -222,17 +222,19 @@ LOG_FATAL("Module", "unrecoverable failure");
 
 ```cpp
 #include "AppContext.h"
+#include "Bootstrap.h"
 
 auto& ctx = AppContext::instance();
+Bootstrap::InstallAll(ctx); // 创建并注册全局 Model，必须早于 View 创建
 
-// 创建并注册组件（自动 ConnectObserve + 调用 SetupSubscriptions）
-auto* sensorModel = ctx.AddComponent<SensorModel>();
-auto* tempVM      = ctx.AddComponent<TemperatureVM>();
-auto* logModel    = ctx.AddComponent<LogModel>();
+SineView view;
+view.show();
 
-// Logger 需要显式注册
-ctx.ConnectObserve(Logger::instance());
+const int result = app.exec();
+Bootstrap::Shutdown(ctx);   // 事件循环结束后按逆序关闭资源、移除组件并清空装配状态
 ```
+
+`Bootstrap.h/.cpp` 属于应用 target（示例位于 `demo/sinewave/`），不放入 `app/`；它只装配全局 Model，不创建 View/ViewModel，也不关闭 `AppContext` 或 Mediator。关闭时在各组件所属线程释放定时器、SQLite 等资源，再调用 `AppContext::RemoveComponent()`；AppContext 会把跨线程组件迁移到调用线程后删除。Bootstrap 最后清空静态装配状态以支持再次安装。日志目标依赖 Qt Sql。
 
 ### 5.6 带类型的精确退订
 

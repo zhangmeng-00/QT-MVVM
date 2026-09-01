@@ -31,12 +31,11 @@
  * 此处顺序不再是硬性约束，仅为可读性保持框架头在前。
  */
 #include "AppContext.h"
-#include "SineModel.h"
+#include "Bootstrap.h"
 #include "SineViewModel.h"
 #include "SineView.h"
 #include "SineViewEventIds.h"
 #include "SineQmlRegistration.h"
-#include "Logger.h"
 
 #include <QApplication>
 #include <QQuickWidget>
@@ -77,10 +76,7 @@ int main(int argc, char* argv[])
     // ============================================================
     AppContext& ctx = AppContext::instance();
 
-    // ============================================================
-    // 2. SineModel —— 正弦波生成（独立线程）
-    // ============================================================
-    ctx.AddComponent<SineModel>(nullptr, true);
+    Bootstrap::InstallAll(ctx);
 
     // ============================================================
     // 3. 共享 SineViewModel —— 唯一 VM 实例，双 View 共用
@@ -112,6 +108,9 @@ int main(int argc, char* argv[])
         qCritical() << "[DualHarness] SineView.qml failed to load, status:" << quickView->status()
                     << ", errors:" << quickView->errors();
         writeVerifyLog(QStringLiteral("QML SineView.qml load FAILED"));
+        delete widgetView;
+        delete quickView;
+        Bootstrap::Shutdown(ctx);
         return -1;
     }
 
@@ -119,6 +118,9 @@ int main(int argc, char* argv[])
     if (!qmlRoot) {
         qCritical() << "[DualHarness] QML root object is null";
         writeVerifyLog(QStringLiteral("QML root object is null"));
+        delete widgetView;
+        delete quickView;
+        Bootstrap::Shutdown(ctx);
         return -1;
     }
 
@@ -133,11 +135,6 @@ int main(int argc, char* argv[])
     quickView->setWindowTitle(QStringLiteral("Window B — QML SineView.qml (shared VM)"));
     quickView->resize(800, 480);
     quickView->show();
-
-    // ============================================================
-    // 7. 日志发布 tag（与 Widgets main.cpp 对齐，LogListView 消费）
-    // ============================================================
-    Logger::instance()->setPublishTag(QStringLiteral("user/logging"));
 
     // ============================================================
     // 8. 自动验证时间线：启动 → 快照1 → 停止 → 快照2
@@ -175,6 +172,7 @@ int main(int argc, char* argv[])
     // 清理（共享 VM 由 AppContext 托管，无需手动释放）
     delete widgetView;
     delete quickView;
+    Bootstrap::Shutdown(ctx);
 
     return result;
 }

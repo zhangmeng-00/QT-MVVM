@@ -55,28 +55,6 @@ add_subdirectory(app)        # MediatorRuntime - application runtime
 add_subdirectory(ext)        # MediatorBinding, MediatorLogging
 add_subdirectory(demo)       # Demo programs
 
-# MediatorModbus - Modbus communication library (reference implementation)
-add_library(MediatorModbus STATIC
-    model/modbus/ModbusMasterModel.cpp
-    model/modbus/ModbusMasterModel.h
-    model/modbus/ModbusModuleBase.cpp
-    model/modbus/ModbusModuleBase.h
-    model/modbus/PidPressureModule.cpp
-    model/modbus/PidPressureModule.h
-    model/modbus/PointDef.h
-)
-
-target_include_directories(MediatorModbus
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/model/modbus
-)
-
-target_link_libraries(MediatorModbus
-    PUBLIC
-        MediatorCore
-        Qt${QT_VERSION_MAJOR}::Core
-        Qt${QT_VERSION_MAJOR}::Network
-        Qt${QT_VERSION_MAJOR}::SerialBus
-)
 
 # ============================================================
 # Tests
@@ -87,3 +65,4 @@ if(MEDIATOR_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
+

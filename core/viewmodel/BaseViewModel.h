@@ -4,7 +4,10 @@
 #include <QMutex>
 #include <QPair>
 #include <QList>
+#include <QHash>
 #include <atomic>
+#include <functional>
+#include <initializer_list>
 
 #include "ActorObserve.h"
 
@@ -17,6 +20,7 @@
 class BaseViewModel : public ActorObserve {
     Q_OBJECT
 public:
+    using HandlerFunc = std::function<void(const QVariant&)>;
     explicit BaseViewModel(QObject* parent = nullptr)
         : ActorObserve(parent)
     {}
@@ -65,7 +69,8 @@ public:
 
 protected:
     void ObserveData(const QString& tag, const QVariant& value) override;
-    virtual void ProcessData(const QString& tag, const QVariant& value) { Q_UNUSED(tag); Q_UNUSED(value); }
+    void RegisterHandler(const QString& tag, HandlerFunc handler);
+    void RegisterHandlers(std::initializer_list<QPair<QString, HandlerFunc>> handlers);
 
 private:
     void Enqueue(const QString& tag, const QVariant& value);
@@ -74,4 +79,5 @@ private:
     QList<QPair<QString, QVariant>> m_queue;
     std::atomic<bool> m_drainScheduled{false};
     std::atomic<bool> m_shuttingDown{false};
+    QHash<QString, HandlerFunc> m_handlers;
 };

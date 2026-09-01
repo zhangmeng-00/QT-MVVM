@@ -2,8 +2,9 @@
 #include <QQmlApplicationEngine>
 
 #include "AppContext.h"
+#include "Bootstrap.h"
+#include "Logger.h"
 #include "Observe.h"
-#include "SineModel.h"
 #include "SineQmlRegistration.h"
 
 /*
@@ -19,7 +20,7 @@
  *
  * 职责顺序：
  *   1. AppContext 创建 Mediator 及其后台线程；
- *   2. SineModel 经 AddComponent 注册（自动 ConnectObserve + SetupSubscriptions）；
+ *   2. Bootstrap::InstallAll 注册全局 Model（自动 ConnectObserve + SetupSubscriptions）；
  *   3. QML 类型注册（BaseViewModel + SineViewModel + SineViewEventIds 单例，
  *      必须在 QQmlApplicationEngine 加载 QML 之前完成）；
  *   4. 加载 qrc:/main.qml（qml.qrc 把 SineView.qml 以 main.qml 别名打包）；
@@ -35,10 +36,8 @@ int main(int argc, char* argv[])
     // ============================================================
     AppContext& ctx = AppContext::instance();
 
-    // ============================================================
-    // 2. SineModel — 正弦波生成（独立线程）
-    // ============================================================
-    ctx.AddComponent<SineModel>(nullptr, true);
+    Bootstrap::InstallAll(ctx);
+    Logger::instance()->setPublishTag(QStringLiteral("user/logging"));
 
     // ============================================================
     // ============================================================
@@ -53,6 +52,7 @@ int main(int argc, char* argv[])
     const QList<QObject*> roots = engine.rootObjects();
     if (roots.isEmpty()) {
         qCritical("SineView.qml failed to load");
+        Bootstrap::Shutdown(ctx);
         return -1;
     }
 
@@ -64,5 +64,7 @@ int main(int argc, char* argv[])
         ctx.ConnectObserve(obs);
     }
 
-    return app.exec();
+    const int result = app.exec();
+    Bootstrap::Shutdown(ctx);
+    return result;
 }

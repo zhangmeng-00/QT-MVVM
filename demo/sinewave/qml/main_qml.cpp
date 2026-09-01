@@ -21,8 +21,8 @@
 #include <QUrl>
 
 #include "AppContext.h"
+#include "Bootstrap.h"
 #include "Observe.h"
-#include "SineModel.h"
 #include "SineQmlRegistration.h"
 
 int main(int argc, char* argv[])
@@ -34,8 +34,7 @@ int main(int argc, char* argv[])
     // 1. AppContext — 创建 Mediator 及其后台线程
     AppContext& ctx = AppContext::instance();
 
-    // 2. SineModel — 正弦波生成（独立线程）
-    ctx.AddComponent<SineModel>(nullptr, true);
+    Bootstrap::InstallAll(ctx);
 
     // 3. 统一注册 BaseViewModel / SineViewModel / EventIds。
     registerSineQmlTypes();
@@ -48,6 +47,7 @@ int main(int argc, char* argv[])
     if (roots.isEmpty()) {
         // 加载失败（如 QtCharts QML 模块缺失时）如实暴露，不静默继续
         qCritical("SineView.qml failed to load — check QtCharts QML module (qtchartsqml2) availability");
+        Bootstrap::Shutdown(ctx);
         return -1;
     }
 
@@ -61,5 +61,7 @@ int main(int argc, char* argv[])
         ctx.ConnectObserve(obs);
     }
 
-    return app.exec();
+    const int result = app.exec();
+    Bootstrap::Shutdown(ctx);
+    return result;
 }

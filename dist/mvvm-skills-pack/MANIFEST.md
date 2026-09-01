@@ -13,7 +13,7 @@ These skills are the MVVM framework series and should be installed together.
 | `design-mvvm-framework` | `design-mvvm-framework` | Plan MVVM feature scope, responsibilities, tag flow, startup relationships, and skill order. |
 | `design-mediator-message` | `design-mediator-message` | Design Mediator tags, QVariant types, custom type registration, and publish/subscribe contracts. |
 | `design-mediator-policy` | `design-mediator-policy` | Select or design subscription policies such as AlwaysPolicy, replay, ValueChangedPolicy, filters, and throttling. |
-| `write-app-bootstrapper` | `write-app-bootstrapper` | Write main.cpp, AppContext component registration, logger tags, and meta-type registration. |
+| `write-app-bootstrapper` | `write-app-bootstrapper` | Write main.cpp, AppContext component registration/removal, reverse shutdown, logger tags, and meta-type registration. |
 | `write-model` | `write-model` | Write BaseModel subclasses with queue/drain, tag-to-private-handler mapping, publish output, lifecycle, and logs. |
 | `write-viewmodel` | `write-viewmodel` | Write BaseViewModel subclasses with Q_PROPERTY UI state, command publishing, and tag-to-private-handler subscription mapping. |
 | `write-view` | `write-view` | Write Qt QWidget/View classes, layouts, child views, ViewModel creation, binding, events, and style interfaces. |
@@ -53,6 +53,7 @@ These skills package the large-program AI constraints. They should be installed 
 | `install/codex/install.ps1` | Codex | `%USERPROFILE%\.codex\skills` or `$CODEX_HOME\skills` |
 | `install/claude-code/install.ps1` | Claude Code | `%USERPROFILE%\.claude\skills` |
 | `install/opencode/install.ps1` | OpenCode | `%USERPROFILE%\.config\opencode\skills` or `$XDG_CONFIG_HOME\opencode\skills` |
+| `install/deepseek-harness/install.ps1` | DeepSeek Harness | Explicit `-Destination` required; no default path |
 
 ## External Recommended Skills
 
@@ -71,8 +72,12 @@ The MVVM skills reference the Superpowers planning/spec workflow, but this packa
 - `LICENSE`: package license copied from the source repository.
 - `skills/core/create-mvvm-project/assets/framework-template/`: Qt Widgets framework template copied by `create-mvvm-project`.
 - `skills/core/create-mvvm-project/assets/framework-template-qml/`: Qt Quick/QML framework template copied by `create-mvvm-project --qml`.
+- `skills/core/create-mvvm-project/assets/framework-template/demo/sinewave/Bootstrap.h/.cpp`: Widgets application-target Bootstrap lifecycle skeleton (`InstallAll` before View creation; reverse close/remove/reset after `app.exec()`, with reinstall support).
+- `skills/core/create-mvvm-project/assets/framework-template-qml/demo/sinewave/Bootstrap.h/.cpp`: QML application-target Bootstrap lifecycle skeleton (`InstallAll` before QML load; Logger tag and failure cleanup in main; reverse close/remove/reset after `app.exec()`).
+- Both templates include AppContext-owned cross-thread component removal (migration to the caller thread before deletion); their logging targets require Qt Sql, while the QML variant keeps only the no-UI `LogModel`.
 - `skills/core/create-mvvm-project/scripts/create_project.py`: project creation script.
 - `skills/core/refactor-to-mvvm-project/SKILL.md`: existing-project migration workflow.
 - `skills/governance/`: large-program AI constraint skills that orchestrate the core MVVM skills.
 - `agents/openai.yaml`: Codex UI metadata. Claude Code can ignore it.
 - `install/opencode/install.ps1`: OpenCode native installer for global or project `.opencode/skills` destinations.
+- `install/deepseek-harness/install.ps1`: Explicit-destination installer for Harness implementations that discover standard `SKILL.md` directories.

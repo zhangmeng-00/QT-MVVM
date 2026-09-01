@@ -2,7 +2,6 @@
 #include "SensorViewEventIds.h"
 
 #include "AlwaysPolicy.h"
-#include "Logger.h"
 
 SensorViewModel::SensorViewModel(QObject* parent)
     : BaseViewModel(parent)
@@ -30,25 +29,21 @@ void SensorViewModel::SetupSubscriptions()
               std::make_shared<AlwaysPolicy>());
     Subscribe("sensor/status", QVariant("stopped"),
               std::make_shared<AlwaysPolicy>(true)); // sticky：晚订阅立即拿到当前状态
-}
 
-void SensorViewModel::ProcessData(const QString& tag, const QVariant& value)
-{
-    if (tag == "sensor/temperature") {
-        handleTemperature(value);
-    } else if (tag == "sensor/status") {
-        handleStatus(value);
-    }
+    RegisterHandlers({
+        {QStringLiteral("sensor/temperature"),
+         [this](const QVariant& value) { handleTemperature(value); }},
+        {QStringLiteral("sensor/status"),
+         [this](const QVariant& value) { handleStatus(value); }},
+    });
 }
 
 // ============================================================
-// 订阅 handler（私有成员函数，首行 LOG_DEBUG）
+// 订阅 handler
 // ============================================================
 
 void SensorViewModel::handleTemperature(const QVariant& value)
 {
-    LOG_DEBUG("SensorViewModel", "sensor/temperature received");
-
     double t = value.toDouble();
     if (qFuzzyCompare(m_temperature, t)) {
         return;
@@ -59,7 +54,6 @@ void SensorViewModel::handleTemperature(const QVariant& value)
 
 void SensorViewModel::handleStatus(const QVariant& value)
 {
-    LOG_DEBUG("SensorViewModel", QString("sensor/status = %1").arg(value.toString()));
     updateStatus(value.toString(), value.toString() == "running");
 }
 

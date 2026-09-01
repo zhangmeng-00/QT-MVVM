@@ -8,14 +8,14 @@
 | --- | --- | --- |
 | 应用壳 main.cpp | `QApplication` + `QWidget::show()` | `QGuiApplication` + `QQmlApplicationEngine` + `engine.load(qrc:/main.qml)` |
 | 属性绑定 | `ext/binding/`（MediatorBinding，C++ 单向绑定） | **不含** —— QML 声明式绑定取代（`viewModel.frequency = x`） |
-| 日志 UI | `ext/logging/`（LogListView，QtWidgets 控件） | **不含** —— 依赖 Widgets UI 与 MediatorBinding，随之移除；QML 下日志展示走 `QmlMediatorBridge` 白名单订阅（`sys/`、`user/logging`、`user/logList`） |
+| 日志 | `ext/logging/`（LogModel + LogListView） | **仅保留 LogModel** —— Bootstrap 装配 SQLite 持久化，日志展示走 `QmlMediatorBridge` 白名单订阅（`sys/`、`user/logging`、`user/logList`） |
 | QML 桥 | 无 | **含 `ext/qml/`**：`QmlViewModelRegistration.h`（注册宏）+ `QmlMediatorBridge.h/.cpp`（QML↔Mediator 桥，白名单限制系统级 Topic） |
-| CMake 组件 | `find_package(Qt5 ... Widgets ...)` | `find_package(Qt5 ... Qml Quick ...)`，无 Widgets |
+| CMake 组件 | `find_package(Qt5 ... Widgets Sql ...)` | `find_package(Qt5 ... Qml Quick Sql ...)`，无 Widgets |
 | QML 门控 | 无 | `MEDIATOR_ENABLE_QML`（本变体默认 `ON`；OFF 时退回纯 Core 构建） |
 | demo | `demo/sinewave/SineView.cpp/.h`（QWidget + QChartView） | `demo/sinewave/SineView.qml`（ChartView + LineSeries）+ QML 版 `main.cpp` |
 | SineViewModel | 受保护 `onClicked/onValueChanged*`（senderId 转发） | 与 Widgets 模板一致（事件虚方法契约 + `SineViewEventIds` 单源常量）；`connectToAppContext` 由 C++ 启动器在 `engine.load()` 后执行 |
 
-**移除项结论**：`ext/binding/` 与 `ext/logging/` 整体不包含在本变体（日志库的 UI 与 CMake 均依赖 Widgets + Binding；QML 变体应保持纯 Qml/Quick 构建，`QGuiApplication` 兼容）。
+**移除项结论**：`ext/binding/` 与日志 Widgets UI 不包含在本变体；`ext/logging/` 仅保留无 UI 的 `LogModel`，应用壳仍使用 `QGuiApplication`。
 
 ## 1. 概述
 
@@ -42,7 +42,7 @@ MediatorCore (Qt5::Core)
 
 MediatorRuntime (Qt5::Core + MediatorCore)
 └── app/
-    ├── AppContext  — Mediator 线程管理、组件注册
+    ├── AppContext  — Mediator 线程管理、组件注册与跨线程安全移除
     └── log/Logger  — 结构化日志（单例，通过 Mediator 发布）
 
 MediatorQml (Qt5::Qml + MediatorCore + MediatorRuntime)   ← QML 变体新增
@@ -50,11 +50,14 @@ MediatorQml (Qt5::Qml + MediatorCore + MediatorRuntime)   ← QML 变体新增
     ├── QmlViewModelRegistration.h — MEDIATOR_REGISTER_QML_VIEWMODEL 注册宏（header-only）
     └── QmlMediatorBridge.h/.cpp   — QML↔Mediator 消息桥（白名单限制系统级 Topic）
 
+MediatorLogging (Qt5::Sql + MediatorCore)
+└── ext/logging/LogModel — SQLite 日志持久化（无 Widgets View/Binding）
+
 MediatorModbus (Qt5::Network + Qt5::SerialBus + MediatorCore)
 └── model/modbus/   ModbusMasterModel, ModbusModuleBase, PidPressureModule, PointDef
 ```
 
-> 相比 Widgets 模板：**无 MediatorBinding、无 MediatorLogging**（见差异清单）。
+> 相比 Widgets 模板：**无 MediatorBinding、无日志 Widgets UI**；保留 Bootstrap 所需的无 UI `LogModel`（见差异清单）。
 
 ---
 
@@ -125,6 +128,7 @@ MediatorMVAQt/                         （QML 变体）
 ├── core/                    # MediatorCore 库（与 Widgets 模板一致）
 ├── app/                     # MediatorRuntime 库（与 Widgets 模板一致）
 ├── ext/                     # QML 变体扩展
+│   ├── logging/             MediatorLogging（仅 LogModel，无 Widgets UI）
 │   └── qml/                 MediatorQml（QmlViewModelRegistration + QmlMediatorBridge）
 ├── model/modbus/            MediatorModbus 库（Modbus TCP 通信）
 ├── demo/sinewave/           QML demo（SineView.qml + QML main.cpp）
@@ -143,11 +147,17 @@ MediatorMVAQt/                         （QML 变体）
 ```cpp
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include "Bootstrap.h"
+#include "Logger.h"
 #include "SineQmlRegistration.h"
 
 int main(int argc, char* argv[])
 {
     QGuiApplication app(argc, argv);
+
+    AppContext& ctx = AppContext::instance();
+    Bootstrap::InstallAll(ctx);
+    Logger::instance()->setPublishTag(QStringLiteral("user/logging"));
 
     // 统一注册 BaseViewModel / SineViewModel / EventIds，避免多个入口漂移。
     registerSineQmlTypes();
@@ -155,16 +165,23 @@ int main(int argc, char* argv[])
     QQmlApplicationEngine engine;
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));
 
+    if (engine.rootObjects().isEmpty()) {
+        Bootstrap::Shutdown(ctx);
+        return -1;
+    }
+
     // QML 中实例化的 vm 需在此接入 Mediator（ConnectObserve → SetupSubscriptions）
     QObject* vm = engine.rootObjects().first()->property("vm").value<QObject*>();
     if (auto* obs = dynamic_cast<Observe*>(vm)) {
-        AppContext::instance().ConnectObserve(obs);
+        ctx.ConnectObserve(obs);
     }
-    return app.exec();
+    const int result = app.exec();
+    Bootstrap::Shutdown(ctx);
+    return result;
 }
 ```
 
-> 约束：注册必须在 `engine.load()` **之前**完成；ViewModel 需默认可构造（`explicit SineViewModel(QObject* parent = nullptr)`）。
+> 约束：`Bootstrap::InstallAll`、Logger tag 与 QML 类型注册必须在 `engine.load()` **之前**完成；加载失败先调用 `Bootstrap::Shutdown`。正常退出时 Shutdown 在各组件所属线程反向关闭资源、调用 `AppContext::RemoveComponent()` 并清空装配状态以支持再次安装；AppContext 会把跨线程组件迁移到调用线程后删除。Bootstrap 位于应用 target，只管理全局 Model，不创建 View/ViewModel。QML 变体只保留无 UI 的 `LogModel`，日志持久化仍依赖 Qt Sql。
 
 ### 5.2 事件通道（BaseViewModel 虚方法 + SineViewEventIds 单例）
 
@@ -234,7 +251,7 @@ QmlMediatorBridge {
 
 ### 5.6 创建 Model / ViewModel / Logger / 应用初始化
 
-与 Widgets 模板一致（Model 继承 `BaseModel`，ViewModel 继承 `BaseViewModel`，日志用 `LOG_INFO` 等宏，组件用 `AppContext::AddComponent`），唯一区别是 **View 层为 QML**、**绑定为声明式**。参见 `demo/sinewave/` 完整示例。
+与 Widgets 模板一致（Model 继承 `BaseModel`，ViewModel 继承 `BaseViewModel`，日志用 `LOG_INFO` 等宏，全局 Model 由应用层 Bootstrap 调用 `AppContext::AddComponent` 装配），唯一区别是 **View 层为 QML**、**绑定为声明式**。参见 `demo/sinewave/` 完整示例。
 
 ---
 
@@ -306,7 +323,7 @@ cmake --build --preset vs2019-x64-debug
 ctest --test-dir build/vs2019-x64 -C Debug --output-on-failure
 ```
 
-> 依赖：Qt 5.15 需安装 **Qt Qml、Qt Quick、Qt Charts** 模块（`msvc2019_64` 完整安装默认包含）。若置 `-DMEDIATOR_ENABLE_QML=OFF`，将退回纯 Core 构建（不依赖 Qml/Quick，demo 跳过）。
+> 依赖：Qt 5.15 需安装 **Qt Qml、Qt Quick、Qt Charts、Qt Sql** 模块（`msvc2019_64` 完整安装默认包含）。若置 `-DMEDIATOR_ENABLE_QML=OFF`，将退回纯 Core 构建（不依赖 Qml/Quick，demo 跳过）。
 
 ---
 

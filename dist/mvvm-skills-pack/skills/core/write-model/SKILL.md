@@ -18,9 +18,11 @@ description: "Use when implementing a MediatorCore BaseModel subclass for backen
 - `RegisterHandlers({...})` 推荐只保留 `tag -> 私有成员函数` 映射。
 - lambda 只做转发，不写业务分支。
 - `ObserveData()` 尽量只有一行 `Enqueue(tag, value);` 或等价 dispatch。
-- 私有 handler 第一行必须 `LOG_DEBUG`。
 - handler 不直接调用 View/ViewModel/其他 Model。
 - Model 可以启动子 Model，但必须通过 `AppContext` 或等价容器托管，并传递显式启动参数。
+- **全局共享 Model 只由 `Bootstrap::InstallAll` 通过 `AppContext::AddComponent<T>(显式参数)` 创建**，绝不由 View/ViewModel 创建或获取。
+- **生命周期 shutdown 必须在组件所属线程内调用**：同线程对象直接调用；独立线程对象经 `QMetaObject::invokeMethod(..., Qt::BlockingQueuedConnection)` 投递到组件线程。
+- `shutdown()` 必须关闭线程绑定资源（例如 `QSqlDatabase`、定时器、设备句柄），且资源关闭完成后由 Bootstrap 调用 `AppContext::RemoveComponent()` 销毁全局组件；不得只停资源却把跨线程对象遗留到进程退出。
 - 遵循 `$design-mediator-message` 输出的 tag/type 契约。
 - 遵循 `$design-mediator-policy` 输出的 Policy 决策。
 - **Publish 载荷按类型优先级选择**：Qt 基础类型（`bool` / `int` / `double` / `QString` 等）→ `QVariantMap` → `QVariantList` → 自定义类型；示例优先用 `QVariant(false)`、`QVariant("running")`、`QVariantMap` 等通用类型，仅在契约明确要求时用自定义类型。
@@ -58,9 +60,7 @@ void SineModel::SetupSubscriptions()
 ```cpp
 void SineModel::handleStartCommand(const QVariant& value)
 {
-    LOG_DEBUG("SineModel",
-              QString("sine/cmd/start = %1").arg(value.toBool() ? "true" : "false"));
-    if (!value.toBool()) {
+if (!value.toBool()) {
         return;
     }
 
@@ -86,6 +86,9 @@ void SineModel::handleStartCommand(const QVariant& value)
 - [ ] 订阅和 handler 是否在 `SetupSubscriptions()`。
 - [ ] `RegisterHandlers()` 是否只做 tag 到私有函数的映射。
 - [ ] `ObserveData()` 是否只有一行入队/dispatch。
-- [ ] 私有 handler 第一行是否 `LOG_DEBUG`。
 - [ ] 是否没有直接调用 View/ViewModel/其他 Model。
 - [ ] 子 Model 是否由 `AppContext` 托管并接收显式参数。
+- [ ] 全局共享 Model 是否只由 `Bootstrap::InstallAll` 经 `AddComponent` 创建，未在 View/VM 中创建或获取。
+- [ ] `shutdown()` 是否可在组件所属线程内调用（独立线程对象经 `invokeMethod` 投递）。
+- [ ] `shutdown()` 是否关闭线程绑定资源，并由 Bootstrap 在关闭后调用 `RemoveComponent()` 销毁全局组件。
+

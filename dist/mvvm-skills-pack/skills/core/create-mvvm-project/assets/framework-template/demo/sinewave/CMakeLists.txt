@@ -4,6 +4,8 @@
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Charts)
 
 add_executable(SinewaveDemo
+    Bootstrap.h
+    Bootstrap.cpp
     SineModel.h
     SineModel.cpp
     SineViewModel.h

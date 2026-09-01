@@ -1,5 +1,41 @@
 ﻿# 修改日志
 
+## 2026-08-25（增加 DeepSeek Harness 技能包安装器）
+
+### 变更范围
+- 新增 DeepSeek Harness 显式目标目录安装器，不猜测默认路径或修改 Harness 配置。
+- 同步包 README、MANIFEST、ZIP 和安装器回归测试。
+
+### 主要修改
+- `dist/mvvm-skills-pack/install/deepseek-harness/install.ps1` — 支持 `-Destination`、`-CoreOnly`、`-NoGovernance`、`-NoCompanions`。
+- `tests/DeepSeekHarnessInstallerTests.ps1` — 覆盖空目标失败、四种分组、目标目录外部文件保留和 SKILL.md 无 BOM。
+
+### 验证
+- DeepSeek Harness 安装器测试通过。
+- 模板同步、Skills 结构、脚手架和现有安装器回归通过。
+- ZIP 内容检查确认包含新安装器且不含构建产物、缓存或 IDE 文件。
+
+## 2026-08-24（实施 Bootstrap 全局组件装配）
+
+### 变更范围
+- 在 Sinewave Widgets、QML、双视图入口落实应用层 `Bootstrap::InstallAll(AppContext&)` / `Bootstrap::Shutdown(AppContext&)`。
+- 将同一生命周期契约同步到两套项目模板、7 个核心/治理 Skills、包级文档与全局 Codex 安装镜像。
+
+### 主要修改
+- `demo/sinewave/Bootstrap.h/.cpp`（新增）— 幂等装配 LogModel/SineModel，并在组件所属线程执行幂等反向关闭。
+- `app/AppContext.h/.cpp` — 新增 `RemoveComponent()`，跨线程组件先迁移到调用线程再删除；析构时反向清理未显式移除的托管组件。
+- `ext/logging/LogModel.h/.cpp` — 新增所属线程内 SQLite 关闭入口。
+- `tests/BootstrapTests.cpp`（新增）— 覆盖完整装配结果、重复安装与重复关闭。
+- `docs/superpowers/specs/2026-08-18-bootstrap-assembly-design.md` — 修正无回滚条件下的失败语义、应用层归属和 AppContext/Mediator 关闭边界。
+- `dist/mvvm-skills-pack/` — 更新启动、设计、Model、Widgets/QML View、分层与实施 Skills；两套模板新增应用 target Bootstrap 骨架，QML 模板保留无 UI LogModel 持久化切片。
+
+### 验证
+- BootstrapTests RED：首次配置因缺少 `demo/sinewave/Bootstrap.cpp` 失败；GREEN：目标构建并通过 1/1 CTest。
+- SinewaveDemo、SinewaveQmlDemo、SinewaveDualDemo Debug 构建通过。
+- 独立审查首次发现跨线程组件泄漏、静态状态未重置、QML 失败分支漏清理与 Logger/Qt Sql 文档缺口；均已修复，并新增 Shutdown 后 QPointer 归零和关闭后重装测试。
+- Widgets/QML 脚手架生成项目均使用 x86 preset 配置并完成 SinewaveDemo Debug 构建。
+- 最终全量 CTest、Skills 编译校验、模板同步、安装器与 ZIP 内容验证见 `docs/todo.md` 评审记录。
+
 ## 2026-08-18（规格：Bootstrap 全局组件装配）
 
 ### 变更范围

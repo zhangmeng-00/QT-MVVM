@@ -118,7 +118,7 @@ Logger* logger = context.AddComponent<Logger>();
 
 ### 使用说明
 
-覆盖 Model、ViewModel、Widgets、QML、EventIds、消息载荷、Policy、Bootstrap 与可选日志接入。示例必须使用当前的 `BaseModel::ProcessData`/handler 与 `BaseViewModel::ProcessData` 队列契约，不再展示直接覆盖旧数据入口的过时写法。
+覆盖 Model、ViewModel、Widgets、QML、EventIds、消息载荷、Policy、Bootstrap 与可选日志接入。示例必须使用 `BaseModel` 与 `BaseViewModel` 共同的 `RegisterHandler(s)` 队列分发契约，不再展示直接覆盖数据入口的过时写法。
 
 ### 架构说明
 

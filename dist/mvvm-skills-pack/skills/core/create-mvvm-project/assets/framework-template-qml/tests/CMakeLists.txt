@@ -57,22 +57,11 @@ if(WIN32 AND TARGET MediatorBenchmark)
     endif()
 endif()
 
-add_executable(ModbusModuleTests
-    ModbusModuleTests.cpp
-)
 
-target_link_libraries(ModbusModuleTests
-    PRIVATE
-        MediatorModbus
-        Qt${QT_VERSION_MAJOR}::Test
-)
 
-add_test(
-    NAME ModbusModuleTests
-    COMMAND ${CMAKE_COMMAND} -E env
-        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
-        $<TARGET_FILE:ModbusModuleTests>
-)
+
+
+
 
 add_executable(SinewaveDemoTests
     SinewaveDemoTests.cpp
@@ -101,3 +90,4 @@ add_test(
         "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
         $<TARGET_FILE:SinewaveDemoTests>
 )
+

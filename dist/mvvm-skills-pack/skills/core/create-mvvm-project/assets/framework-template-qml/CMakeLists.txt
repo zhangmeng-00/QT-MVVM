@@ -38,7 +38,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(QT_VERSION_MAJOR 5)
-# QML 变体：相比 Widgets 模板，移除 Widgets（无 ext/binding、ext/logging），
+# QML 变体：相比 Widgets 模板，移除 Widgets 与 ext/binding；ext/logging 仅保留 LogModel。
 # 增加 Qml/Quick 组件（声明式 View 需要）。Charts 由 demo/sinewave 按需 find_package。
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Sql Network SerialBus Qml Quick)
 
@@ -58,31 +58,9 @@ option(MEDIATOR_ENABLE_QML "Enable QML support (Qt Quick bindings)" ON)
 
 add_subdirectory(core)       # MediatorCore - pure message framework
 add_subdirectory(app)        # MediatorRuntime - application runtime
-add_subdirectory(ext)        # MediatorQml（QML 变体，由 MEDIATOR_ENABLE_QML 门控）
+add_subdirectory(ext)        # MediatorLogging + MediatorQml（QML 由 MEDIATOR_ENABLE_QML 门控）
 add_subdirectory(demo)       # Demo programs（QML demo 由 MEDIATOR_ENABLE_QML 门控）
 
-# MediatorModbus - Modbus communication library (reference implementation)
-add_library(MediatorModbus STATIC
-    model/modbus/ModbusMasterModel.cpp
-    model/modbus/ModbusMasterModel.h
-    model/modbus/ModbusModuleBase.cpp
-    model/modbus/ModbusModuleBase.h
-    model/modbus/PidPressureModule.cpp
-    model/modbus/PidPressureModule.h
-    model/modbus/PointDef.h
-)
-
-target_include_directories(MediatorModbus
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/model/modbus
-)
-
-target_link_libraries(MediatorModbus
-    PUBLIC
-        MediatorCore
-        Qt${QT_VERSION_MAJOR}::Core
-        Qt${QT_VERSION_MAJOR}::Network
-        Qt${QT_VERSION_MAJOR}::SerialBus
-)
 
 # ============================================================
 # Tests
@@ -93,3 +71,4 @@ if(MEDIATOR_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
+

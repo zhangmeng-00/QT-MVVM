@@ -36,6 +36,10 @@ description: "Use when checking Qt MVVM layering, Model/ViewModel/View responsib
 - 不得用公共工具类偷偷承载业务规则。
 - **View 不得调用具体 ViewModel 子类的业务语义方法**（`start()` / `stop()` 等）：事件一律走 `BaseViewModel` 基类 `Q_INVOKABLE virtual` 虚方法，由子类 override 处理。
 - **禁止裸 senderId 字符串**：事件来源标识必须集中定义在 EventIds 契约中（C++ `SineViewEventIds::StartButton` / QML `SineViewEventIds.startButton`），不得在 `.cpp` / `.qml` 散落 `"startBtn"` 之类字面量；senderId 不是 Mediator tag。
+- **Bootstrap 不得创建 View/ViewModel**：`Bootstrap::InstallAll` 只装配全局 Model/服务，不创建 View 或 ViewModel。
+- **View/ViewModel 不得使用 Bootstrap**：不得调用 `Bootstrap` getter 获取全局 Model 并跨层直接调用；跨层协作必须经 Mediator tag。
+- **禁止手动三段式组装**：不得用 `new + SetParentIfQObject + ConnectObserve` 手动组装全局组件，必须走 `Bootstrap::InstallAll` 内的 `AppContext::AddComponent<T>()`。
+- **Shutdown 不得触碰私有 Mediator 关闭流程**：`Bootstrap::Shutdown` 按安装逆序关闭资源并调用 `AppContext::RemoveComponent()` 销毁组件，清空静态装配状态以支持再次安装；不关闭 `AppContext` 或 Mediator 线程（由 `AppContext` 析构函数负责）。
 
 ## QML 分层红线
 
@@ -60,6 +64,10 @@ QML 路径与 Widgets 同源，额外三条红线：
 - [ ] 是否保持 Model 与 UI 无关。
 - [ ] 是否检查 View 未调用具体 VM 业务语义方法（只调 BaseViewModel 虚方法）。
 - [ ] 是否检查 senderId 未散落裸字符串（全部来自 EventIds 契约）。
+- [ ] 是否检查 Bootstrap 未创建 View/ViewModel。
+- [ ] 是否检查 View/ViewModel 未调用 Bootstrap getter 获取全局 Model。
+- [ ] 是否检查全局组件未用手动 `new + parent + ConnectObserve` 三段式组装（应走 `Bootstrap::InstallAll` 的 `AddComponent`）。
+- [ ] 是否检查 `Bootstrap::Shutdown` 反向关闭并移除组件、清空静态状态且未触碰 `AppContext`/Mediator 私有关闭流程。
 - [ ] 是否检查 QML Component 直接调用 Model。
 - [ ] 是否检查 QML/JS 承载业务逻辑。
 - [ ] 是否检查 QmlMediatorBridge 订阅业务 Topic。

@@ -1,9 +1,11 @@
 # demo/sinewave - Sine Wave Demo
-# Dependencies: MediatorCore + MediatorBinding + MediatorLogging + MediatorRuntime + Qt5::Charts
+# Dependencies: MediatorCore + MediatorBinding + MediatorRuntime + Qt5::Charts
 
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Charts)
 
 add_executable(SinewaveDemo
+    Bootstrap.h
+    Bootstrap.cpp
     SineModel.h
     SineModel.cpp
     SineViewModel.h
@@ -23,21 +25,17 @@ target_include_directories(SinewaveDemo
         ${CMAKE_SOURCE_DIR}/core/policy
         ${CMAKE_SOURCE_DIR}/core/viewmodel
         ${CMAKE_SOURCE_DIR}/ext/binding
-        ${CMAKE_SOURCE_DIR}/ext/logging
         ${CMAKE_SOURCE_DIR}/app
-        ${CMAKE_SOURCE_DIR}/app/log
 )
 
 target_link_libraries(SinewaveDemo
     PRIVATE
         MediatorCore
         MediatorBinding
-        MediatorLogging
         MediatorRuntime
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Widgets
         Qt${QT_VERSION_MAJOR}::Charts
-        Qt${QT_VERSION_MAJOR}::Sql
 )
 
 target_compile_features(SinewaveDemo PRIVATE cxx_std_17)
@@ -51,6 +49,8 @@ target_compile_features(SinewaveDemo PRIVATE cxx_std_17)
 # ============================================================
 if(MEDIATOR_ENABLE_QML)
     add_executable(SinewaveQmlDemo
+        Bootstrap.h
+        Bootstrap.cpp
         SineModel.h
         SineModel.cpp
         SineViewModel.h
@@ -75,7 +75,6 @@ if(MEDIATOR_ENABLE_QML)
             ${CMAKE_SOURCE_DIR}/core/viewmodel
             ${CMAKE_SOURCE_DIR}/ext/qml
             ${CMAKE_SOURCE_DIR}/app
-            ${CMAKE_SOURCE_DIR}/app/log          # Logger.h（SineModel.cpp 引用）
     )
 
     target_link_libraries(SinewaveQmlDemo
@@ -102,6 +101,8 @@ if(MEDIATOR_ENABLE_QML)
     find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS QuickWidgets)
 
     add_executable(SinewaveDualDemo
+        Bootstrap.h
+        Bootstrap.cpp
         SineModel.h
         SineModel.cpp
         SineViewModel.h
@@ -127,23 +128,19 @@ if(MEDIATOR_ENABLE_QML)
             ${CMAKE_SOURCE_DIR}/core/policy
             ${CMAKE_SOURCE_DIR}/core/viewmodel
             ${CMAKE_SOURCE_DIR}/ext/binding
-            ${CMAKE_SOURCE_DIR}/ext/logging
             ${CMAKE_SOURCE_DIR}/ext/qml
             ${CMAKE_SOURCE_DIR}/app
-            ${CMAKE_SOURCE_DIR}/app/log
     )
 
     target_link_libraries(SinewaveDualDemo
         PRIVATE
             MediatorCore
             MediatorBinding
-            MediatorLogging
             MediatorRuntime
             MediatorQml
             Qt${QT_VERSION_MAJOR}::Core
             Qt${QT_VERSION_MAJOR}::Widgets
             Qt${QT_VERSION_MAJOR}::Charts
-            Qt${QT_VERSION_MAJOR}::Sql
             Qt${QT_VERSION_MAJOR}::Qml
             Qt${QT_VERSION_MAJOR}::Quick
             Qt${QT_VERSION_MAJOR}::QuickWidgets
@@ -151,3 +148,4 @@ if(MEDIATOR_ENABLE_QML)
 
     target_compile_features(SinewaveDualDemo PRIVATE cxx_std_17)
 endif()
+

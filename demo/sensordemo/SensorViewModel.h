@@ -12,9 +12,9 @@
  * 接收 View 控件事件（onClicked 等），Publish sensor/cmd/* 指令
  *
  * 分层（write-viewmodel）：
- *   - SetupSubscriptions() 只做 Subscribe(...)；
- *   - ObserveData() 只按 tag 分派到私有 handler；
- *   - 业务逻辑（状态、告警判定）放在私有 handler，首行 LOG_DEBUG；
+ *   - SetupSubscriptions() 声明订阅并注册 tag 到私有 handler 的映射；
+ *   - BaseViewModel 负责队列化和按 tag 分发；
+ *   - 业务逻辑（状态、告警判定）放在私有 handler；
  *   - 事件通道重写 BaseViewModel 虚方法，senderId 走 EventIds 单源。
  */
 class SensorViewModel : public BaseViewModel {
@@ -45,14 +45,13 @@ signals:
 
 protected:
     void SetupSubscriptions() override;
-    void ProcessData(const QString& tag, const QVariant& value) override;
 
     // ===== View 输入事件（重写 BaseViewModel 虚方法契约） =====
     void onClicked(const QString& senderId) override;
     void onValueChanged(int value, const QString& senderId) override;
 
 private:
-    // ===== 订阅 handler（ObserveData 只分派到私有函数） =====
+    // ===== 订阅 handler =====
     void handleTemperature(const QVariant& value);
     void handleStatus(const QVariant& value);
 

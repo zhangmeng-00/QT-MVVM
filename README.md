@@ -1,4 +1,48 @@
-# MediatorCore — 基于 Mediator 模式的 C++/Qt 消息框架
+# MediatorCore - Qt 5 MVVM 消息框架
+
+MediatorCore 使用 Mediator、Observer 和 Actor 投递模型，让 Model、ViewModel 与 View 通过类型感知的 tag 消息解耦。核心只依赖 Qt Core。
+
+## 组成
+
+- `MediatorCore`：消息、Policy、线程投递、BaseModel、BaseViewModel。
+- `MediatorRuntime`：AppContext 和组件托管。
+- `MediatorBinding`：可选 Widgets 属性绑定。
+- `MediatorQml`：可选 QML 系统服务桥。
+- `MediatorLoggingCore`：可选结构化日志。
+- `MediatorLoggingUi`：可选 SQLite 与 Widgets 日志界面。
+
+日志不是核心能力；Modbus 不属于本框架，已从活动代码中移除。
+
+## 最短接入
+
+```cpp
+auto& context = AppContext::instance();
+Bootstrap::InstallAll(context);
+
+MainView view;
+view.show();
+const int result = app.exec();
+
+Bootstrap::Shutdown(context);
+return result;
+```
+
+Model 继承 `BaseModel`，在 `SetupSubscriptions()` 中订阅并注册 handler；ViewModel 继承 `BaseViewModel`，同样注册 handler，由基类队列按 tag 分发，并用 `Q_PROPERTY` 输出 UI 状态。
+
+## 构建开关
+
+```text
+MEDIATOR_ENABLE_BINDING=ON
+MEDIATOR_ENABLE_QML=OFF
+MEDIATOR_ENABLE_LOGGING_CORE=OFF
+MEDIATOR_ENABLE_LOGGING_UI=OFF
+MEDIATOR_BUILD_DEMOS=ON
+MEDIATOR_BUILD_TESTS=OFF
+```
+
+启用 LoggingUi 会自动启用 LoggingCore。详细用法见 [使用说明](docs/使用说明.md)，内部设计见 [框架架构说明](docs/framework-architecture.md)。
+
+---
 
 ## 1. 概述
 
@@ -35,9 +79,6 @@ MediatorBinding (Qt5::Widgets + MediatorCore)
 
 MediatorLogging (Qt5::Widgets + Qt5::Sql + MediatorCore + MediatorBinding)
 └── ext/logging/    LogModel, LogListViewModel, LogListView — SQLite 日志持久化与 UI
-
-MediatorModbus (Qt5::Network + Qt5::SerialBus + MediatorCore)
-└── model/modbus/   ModbusMasterModel, ModbusModuleBase, PidPressureModule, PointDef
 ```
 
 ---
@@ -118,7 +159,6 @@ MediatorMVAQt/
 ├── ext/                     # 可选扩展库
 │   ├── binding/             MediatorBinding（属性绑定）
 │   └── logging/             MediatorLogging（日志持久化 + UI）
-├── model/modbus/            MediatorModbus 库（Modbus TCP 通信）
 ├── tests/                   测试（需 MEDIATOR_BUILD_TESTS=ON）
 ├── docs/                    设计文档与变更记录
 ├── CMakeLists.txt
@@ -222,17 +262,19 @@ LOG_FATAL("Module", "unrecoverable failure");
 
 ```cpp
 #include "AppContext.h"
+#include "Bootstrap.h"
 
 auto& ctx = AppContext::instance();
+Bootstrap::InstallAll(ctx); // 全局 Model / 服务集中装配
 
-// 创建并注册组件（自动 ConnectObserve + 调用 SetupSubscriptions）
-auto* sensorModel = ctx.AddComponent<SensorModel>();
-auto* tempVM      = ctx.AddComponent<TemperatureVM>();
-auto* logModel    = ctx.AddComponent<LogModel>();
+MainView view;              // View 创建并注册自己的 ViewModel
+view.show();
 
-// Logger 需要显式注册
-ctx.ConnectObserve(Logger::instance());
+const int result = app.exec();
+Bootstrap::Shutdown(ctx);   // 反向关闭并销毁全局组件
 ```
+
+`Bootstrap.h/.cpp` 属于应用 target，不放入共享 `MediatorRuntime`。它只通过 `AppContext::AddComponent<T>()` 装配全局 Model/服务，不创建 View/ViewModel；View 与 ViewModel 不得通过 Bootstrap 获取 Model，跨层协作仍走 Mediator tag。
 
 ### 5.6 带类型的精确退订
 
@@ -271,19 +313,15 @@ Main Thread                  Mediator Thread          Worker Thread (可选)
 ```
 # 状态数据 (state/*)
 sensor/temperature
-pid_pressure/0/state/pv
+sensor/pressure/pv
 
 # 控制命令 (cmd/*)
 cmd/reset
-pid_pressure/0/cmd/set_sp
+sensor/cmd/set_range
 
 # 日志系统
 user/logging        # 日志发布
 user/logList        # 日志列表
-
-# Modbus 模块 (模块名/实例/...)
-{moduleName}/{instanceId}/state/{key}
-{moduleName}/{instanceId}/cmd/{command}
 ```
 
 ---

@@ -25,6 +25,11 @@ LogModel::LogModel(const QString& subscribeTag,
 
 LogModel::~LogModel()
 {
+    shutdown();
+}
+
+void LogModel::shutdown()
+{
     if (m_db.isOpen()) {
         m_db.close();
     }

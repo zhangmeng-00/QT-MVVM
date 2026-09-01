@@ -41,6 +41,8 @@ description: "Use when implementing a Qt QWidget/View layer that creates control
 - 预留 Qt 样式表接口，例如 `setStyleSheetPath()`、`setCustomStyleSheet()`。
 - 不写业务逻辑。
 - 不直接调用 Model。
+- **不创建、不获取全局共享 Model**：全局 Model 由 `Bootstrap::InstallAll` 经 `AddComponent` 创建；View 不得调用 `Bootstrap` getter 获取 Model 并跨层直接调用。
+- **只创建自己的 ViewModel**：View 在构造流程中创建自己的 ViewModel，不创建其他 View/ViewModel 的全局组件。
 - 默认不直接 `Publish()`。
 - 不让 Model/ViewModel 加载样式表或设置控件样式。
 
@@ -169,3 +171,4 @@ void MainView::setupConnections()
 - [ ] 是否预留样式表接口。
 - [ ] UI-only 逻辑是否没有业务含义。
 - [ ] 是否没有业务逻辑和 Model 调用。
+- [ ] 是否未创建/获取全局共享 Model、未调用 `Bootstrap` getter（只创建自己的 ViewModel）。

@@ -9,7 +9,6 @@
 
 class BaseViewModel;
 class SineViewModel;   // 仅供 viewModelAs() 的 qobject_cast 使用（数据通道）
-class LogListView;
 
 namespace QtCharts {
 class QChart;
@@ -26,7 +25,6 @@ class QValueAxis;
  * 布局：
  * - 顶部：启动/暂停/停止 + 状态指示灯
  * - 中间：QChartView（左）+ 控制面板（右）
- * - 底部：LogListView（嵌入）
  */
 class SineView : public QWidget {
     Q_OBJECT
@@ -58,7 +56,6 @@ public:
      * 经 qobject_cast 安全转换（类型不符时返回 nullptr）。
      */
     SineViewModel* viewModelAs() const;
-    LogListView* logListView() const { return m_logListView; }
 
 private:
     void setupUI();
@@ -72,7 +69,6 @@ private:
     BaseViewModel* m_viewModel = nullptr;
 
     // 日志列表（嵌入框架组件）
-    LogListView* m_logListView = nullptr;
 
     // Chart 组件
     QtCharts::QChart*      m_chart      = nullptr;

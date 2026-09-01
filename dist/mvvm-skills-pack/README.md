@@ -24,6 +24,7 @@ mvvm-skills-pack/
     codex/
     claude-code/
     opencode/
+    deepseek-harness/
   MANIFEST.md
   README.md
 ```
@@ -100,6 +101,17 @@ powershell -ExecutionPolicy Bypass -File .\install\codex\install.ps1
 .\install\opencode\install.ps1 -Destination "D:\path\to\project\.opencode\skills"
 ```
 
+### DeepSeek Harness
+
+DeepSeek Harness 安装器不猜测全局配置目录，必须显式指定 Harness 的 skills 目录：
+
+```powershell
+.\install\deepseek-harness\install.ps1 `
+    -Destination "D:\path\to\deepseek-harness\skills"
+```
+
+支持与其他安装器一致的 `-CoreOnly`、`-NoGovernance` 和 `-NoCompanions` 参数。安装器只复制标准 `SKILL.md` 目录及其资源，不修改 Harness 配置，也不生成未知的 DeepSeek 专属元数据；目标 Harness 需要能够发现标准 `SKILL.md` 目录。
+
 ## 安装选项
 
 只安装核心 MVVM skills：
@@ -161,7 +173,7 @@ $design-mvvm-framework
 $create-mvvm-project --qml
 ```
 
-QML 变体模板为 `assets/framework-template-qml/`（`QGuiApplication` + `QQmlApplicationEngine`，ViewModel 经 `qmlRegisterType` 暴露，不含 `ext/binding/`）。创建完成后再使用：
+QML 变体模板为 `assets/framework-template-qml/`（`QGuiApplication` + `QQmlApplicationEngine`，ViewModel 经 `qmlRegisterType` 暴露，不含 `ext/binding/`，日志持久化依赖 Qt Qml / Quick / Sql）。创建完成后再使用：
 
 ```text
 $design-mvvm-framework
@@ -244,7 +256,7 @@ $design-taste-frontend
 | `design-mvvm-framework` | 做跨层功能总纲设计和 skill 编排 |
 | `design-mediator-message` | 设计 tag、QVariant 类型和 Qt 元对象注册 |
 | `design-mediator-policy` | 选择或设计 Always / ValueChanged / replay / filter Policy |
-| `write-app-bootstrapper` | 编写 main.cpp、AppContext 组件注册和全局注册 |
+| `write-app-bootstrapper` | 编写应用层 Bootstrap.h/.cpp、main.cpp 生命周期、AppContext 组件注册和全局注册 |
 | `write-model` | 编写 BaseModel 子类和 tag -> 私有 handler 映射 |
 | `write-viewmodel` | 编写 BaseViewModel、Q_PROPERTY、命令发布和状态订阅 |
 | `write-view` | 编写 QWidget/View、控件、绑定、事件转发和样式接口 |
@@ -276,7 +288,10 @@ $design-taste-frontend
 ## 核心架构约束
 
 - `main.cpp` 只做应用壳。
-- Model 由 `AppContext` 启动和托管。
+- 应用 target 内的 `Bootstrap.h/.cpp` 集中装配全局 Model；它不放入 `app/`，不创建 View/ViewModel，也不关闭 `AppContext` 或 Mediator。
+- `main.cpp` 在 Widgets View 创建或 QML 加载前调用 `Bootstrap::InstallAll(ctx)`，在 `app.exec()` 返回后调用 `Bootstrap::Shutdown(ctx)`。
+- Model 由 Bootstrap 通过 `AppContext` 启动和托管；`AppContext::RemoveComponent()` 负责把跨线程组件迁移到调用线程后删除。Shutdown 在组件所属线程按反向顺序关闭资源，再移除组件并清空装配状态，以支持再次安装。
+- QML 启动器显式设置 Logger 发布 tag；QML 加载失败分支先执行 `Bootstrap::Shutdown(ctx)` 再返回。使用日志持久化的目标必须链接 Qt Sql；QML 模板保留无 UI 的 `LogModel`，但同样依赖 Qt Sql。
 - View 由 `main.cpp` 或父 View 创建。
 - View 在自身构造流程中创建并注册 ViewModel。
 - ViewModel 不由启动器统一创建。
@@ -297,7 +312,7 @@ $design-taste-frontend
 - 自定义类型仅在通用类型无法清晰表达时准入，且必须 `Q_DECLARE_METATYPE`、必要时 `qRegisterMetaType<T>()`，并在消息契约中说明准入理由。
 - 自定义类型发布到 Mediator 前必须注册到 Qt 元对象系统。
 - `BaseModel::SetupSubscriptions()` 只做 `Subscribe(...)` 和 `RegisterHandlers({...})`；handler 映射的 lambda 只转发到私有函数。
-- `BaseViewModel::SetupSubscriptions()` 只做 `Subscribe(...)`；`ObserveData(tag, value)` 按 tag 分派到私有 handler（BaseViewModel 不提供 `RegisterHandlers`）。
+- `BaseViewModel::SetupSubscriptions()` 同样只做 `Subscribe(...)` 和 `RegisterHandlers({...})`；基类通过 Enqueue/Drain 按 tag 分发，派生类不重写 `ObserveData`。
 
 ## 发布建议
 

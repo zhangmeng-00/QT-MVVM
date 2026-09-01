@@ -27,6 +27,7 @@ add_library(MediatorCore
 
     # viewmodel
     viewmodel/BaseViewModel.h
+    viewmodel/BaseViewModel.cpp
 
     # model
     model/BaseModel.h

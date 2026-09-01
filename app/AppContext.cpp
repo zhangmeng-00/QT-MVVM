@@ -22,6 +22,10 @@ AppContext::AppContext(QObject* parent)
 
 AppContext::~AppContext()
 {
+    const QVector<QObject*> components = m_components;
+    for (auto it = components.crbegin(); it != components.crend(); ++it) {
+        RemoveComponent(*it);
+    }
     shutdownMediatorThread();
 }
 
@@ -112,6 +116,51 @@ void AppContext::ConnectObserve(Observe* obs)
         // 使用普通队列连接，派发后立即返回，不阻塞当前线程
         QMetaObject::invokeMethod(obs, setupTask, Qt::QueuedConnection);
     }
+}
+
+bool AppContext::RemoveComponent(QObject* component)
+{
+    if (!component || !m_components.contains(component)) {
+        return false;
+    }
+
+    Observe* const observer = dynamic_cast<Observe*>(component);
+    if (observer) {
+        QMutexLocker locker(&m_observerMutex);
+        m_connectedObservers.remove(observer);
+    }
+
+    bool moved = false;
+    if (QThread::currentThread() == component->thread()) {
+        moved = true;
+    } else {
+        QObject dispatcher;
+        QThread* const callerThread = QThread::currentThread();
+        dispatcher.moveToThread(component->thread());
+        const bool invoked = QMetaObject::invokeMethod(
+            &dispatcher,
+            [component, &dispatcher, callerThread, &moved]() {
+                component->moveToThread(callerThread);
+                dispatcher.moveToThread(callerThread);
+                moved = true;
+            },
+            Qt::BlockingQueuedConnection);
+        if (!invoked) {
+            dispatcher.moveToThread(callerThread);
+        }
+    }
+
+    if (!moved || component->thread() != QThread::currentThread()) {
+        if (observer) {
+            QMutexLocker locker(&m_observerMutex);
+            m_connectedObservers.insert(observer);
+        }
+        return false;
+    }
+
+    delete component;
+    m_components.removeAll(component);
+    return true;
 }
 
 /**

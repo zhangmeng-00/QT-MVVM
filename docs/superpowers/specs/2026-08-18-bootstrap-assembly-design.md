@@ -1,7 +1,7 @@
 # Bootstrap 全局组件装配设计
 
 **创建日期**：2026-08-18  
-**状态**：已确认，待实施  
+**状态**：已实施
 **命名**：`Bootstrap::InstallAll(AppContext&)` / `Bootstrap::Shutdown(AppContext&)`
 
 ---
@@ -45,7 +45,7 @@ Bootstrap::InstallAll(ctx)
 - 从显式配置对象取得设备构造参数，例如 `DeviceConfigs::mfc()`。
 - 按依赖顺序创建组件：基础服务 → 日志服务 → 设备/采集 Model → 聚合/业务 Model。
 - 在 `CoreObjects` 中返回组件指针快照，供启动、诊断或兼容层使用。
-- 在 `Shutdown` 中按反向依赖顺序调用已有的 `shutdown()` / `stop()` / `flush()` / `close()`。
+- 在 `Shutdown` 中按反向依赖顺序调用已有的 `shutdown()` / `stop()` / `flush()` / `close()`，随后调用 `AppContext::RemoveComponent()` 销毁组件。
 
 ### 3.2 不可以做
 
@@ -77,14 +77,18 @@ void Shutdown(AppContext& ctx);
 ### 4.1 幂等规则
 
 - 多次 `InstallAll(ctx)` 返回同一份 `CoreObjects`，不得重复创建组件或重复订阅。
-- `g_installed` 只能在**全部组件成功组装后**置为 true。
-- 如果组装过程中失败，必须保留可重试状态，不得留下“已安装但组件不完整”的标志。
+- `InstallAll(ctx)` 只允许由主线程在事件循环启动前调用，不承诺并发调用安全。
+- `installed` 只能在**全部组件成功组装后**置为 true。
+- `AddComponent<T>()` 没有事务回滚能力。若组件构造抛出异常，异常必须向调用方传播，`installedContext` 保持空；调用方必须把它视为不可恢复的启动失败并终止启动，不得承诺在部分组装后重试。
 
 ### 4.2 生命周期规则
 
 - 同线程对象：`AddComponent` 会设置 `AppContext` parent，生命周期由 parent 托管。
 - 独立线程对象：`AddComponent` 会跳过 `setParent`，但必须记录在 `AppContext::m_components`；不得依赖跨线程 QObject parent。
 - 不要额外调用 `ConnectObserve`：`AddComponent<T>` 已对 `Observe` 子类自动接入 Mediator。
+- `Shutdown` 在 `app.exec()` 返回后按反向依赖顺序调用组件已有的 `shutdown()` / `stop()` / `flush()` / `close()`，再调用 `AppContext::RemoveComponent()` 销毁组件；独立线程组件的资源关闭必须在其所属线程执行。`AppContext::RemoveComponent()` 负责把跨线程组件迁移到调用线程后删除，避免跨线程 QObject 删除泄漏。
+- `Shutdown` 必须清空 `CoreObjects` 指针和已安装上下文状态，允许重复调用，并允许关闭后重新 `InstallAll(ctx)`。
+- `Shutdown` 不负责关闭 `AppContext` 或 Mediator 线程；Mediator 线程关闭由 `AppContext` 析构函数中的私有流程负责。
 
 ### 4.3 CoreObjects 使用规则
 
@@ -99,32 +103,67 @@ void Shutdown(AppContext& ctx);
 ```cpp
 namespace Bootstrap {
 
+namespace {
+CoreObjects core;
+AppContext* installedContext = nullptr;
+bool shutdownCompleted = false;
+} // namespace
+
 CoreObjects InstallAll(AppContext& ctx)
 {
-    static CoreObjects core;
-    static bool installed = false;
-    if (installed) {
+    if (installedContext != nullptr) {
         return core;
     }
 
-    auto* logModel = ctx.AddComponent<LogModel>(
+    LogModel* const logModel = ctx.AddComponent<LogModel>(
         QStringLiteral("user/logging"),
         QStringLiteral("user/logList"),
         nullptr,
         true);
 
-    auto* sineModel = ctx.AddComponent<SineModel>(nullptr, true);
-
+    SineModel* const sineModel = ctx.AddComponent<SineModel>(nullptr, true);
     core.logModel = logModel;
     core.sineModel = sineModel;
-    installed = true;
+    installedContext = &ctx;
+    shutdownCompleted = false;
     return core;
 }
 
 void Shutdown(AppContext& ctx)
 {
-    Q_UNUSED(ctx);
-    // 未来按反向依赖顺序调用组件已有 shutdown/flush/close。
+    if (shutdownCompleted || installedContext != &ctx) {
+        return;
+    }
+
+    if (core.sineModel) {
+        SineModel* const sineModel = core.sineModel;
+        if (QThread::currentThread() == sineModel->thread()) {
+            sineModel->shutdown();
+        } else {
+            QMetaObject::invokeMethod(
+                sineModel,
+                [sineModel]() { sineModel->shutdown(); },
+                Qt::BlockingQueuedConnection);
+        }
+        ctx.RemoveComponent(sineModel);
+        core.sineModel = nullptr;
+    }
+
+    if (core.logModel) {
+        LogModel* const logModel = core.logModel;
+        if (QThread::currentThread() == logModel->thread()) {
+            logModel->shutdown();
+        } else {
+            QMetaObject::invokeMethod(
+                logModel,
+                [logModel]() { logModel->shutdown(); },
+                Qt::BlockingQueuedConnection);
+        }
+        ctx.RemoveComponent(logModel);
+        core.logModel = nullptr;
+    }
+    shutdownCompleted = true;
+    installedContext = nullptr;
 }
 
 } // namespace Bootstrap
@@ -162,3 +201,6 @@ auto* view = new SineView(); // View 自建并注册自己的 ViewModel
 4. View / ViewModel 不使用 Bootstrap getter。
 5. Sinewave Widgets、QML、双视图三个入口均由 `Bootstrap::InstallAll` 组装 Model/日志链路。
 6. `ctest`、Demo 冒烟、Skills/模板校验通过。
+7. `InstallAll` 的部分失败不会被描述为可重试；构造异常作为不可恢复的启动失败向上传播。
+8. `Shutdown` 可重复调用，按反向顺序关闭并通过 `RemoveComponent` 销毁组件，清空静态状态且支持再次安装；不调用 `AppContext` 的私有 Mediator 关闭流程。
+9. 使用 `LogModel` 的目标必须显式链接 Qt Sql；QML 模板只保留无 UI 的 `LogModel`，仍需 Qt Sql 依赖。

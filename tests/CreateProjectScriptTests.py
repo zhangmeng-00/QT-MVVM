@@ -1,7 +1,11 @@
 import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+
+sys.dont_write_bytecode = True
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

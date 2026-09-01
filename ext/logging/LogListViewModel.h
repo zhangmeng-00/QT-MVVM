@@ -52,9 +52,10 @@ signals:
 
 protected:
     void SetupSubscriptions() override;
-    void ProcessData(const QString& tag, const QVariant& value) override;
 
 private:
+    void handleLogEntries(const QVariant& value);
+
     LogListTableModel* m_tableModel = nullptr;
     QString m_subscribeTag;
 };

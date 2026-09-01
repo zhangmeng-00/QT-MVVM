@@ -1,9 +1,7 @@
 #include <QApplication>
 
 #include "AppContext.h"
-#include "LogModel.h"
-#include "Logger.h"
-#include "SineModel.h"
+#include "Bootstrap.h"
 #include "SineView.h"
 
 int main(int argc, char* argv[])
@@ -16,22 +14,7 @@ int main(int argc, char* argv[])
     // ============================================================
     AppContext& ctx = AppContext::instance();
 
-    // ============================================================
-    // 2. LogModel — 日志持久化（独立线程，SQLite）
-    //    订阅 "user/logging"，发布 "user/logList"
-    // ============================================================
-    auto* logModel = ctx.AddComponent<LogModel>(
-        "user/logging",     // subscribeTag
-        "user/logList",     // publishTag
-        nullptr,            // parent (AppContext 托管)
-        true);              // useSeparateThread
-
-    // ============================================================
-    // 3. SineModel — 正弦波生成（独立线程）
-    // ============================================================
-    auto* sineModel = ctx.AddComponent<SineModel>(
-        nullptr,            // parent
-        true);              // useSeparateThread
+    Bootstrap::InstallAll(ctx);
 
     // ============================================================
     // 4. SineView — 主界面（主线程）
@@ -41,15 +24,11 @@ int main(int argc, char* argv[])
     SineView* sineView = new SineView();
     sineView->show();
 
-    // ============================================================
-    // 5. 确保 Logger Publish 到正确的 tag
-    // ============================================================
-    Logger::instance()->setPublishTag("user/logging");
-
     int result = app.exec();
 
     // 清理
     delete sineView;
+    Bootstrap::Shutdown(ctx);
 
     return result;
 }

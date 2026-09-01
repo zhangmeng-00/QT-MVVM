@@ -1,7 +1,6 @@
 #include "SineModel.h"
 
 #include "AlwaysPolicy.h"
-#include "Logger.h"
 
 #include <QDebug>
 #include <QtMath>
@@ -22,7 +21,7 @@ void SineModel::shutdown()
     if (m_timer && m_timer->isActive()) {
         m_timer->stop();
     }
-    LOG_INFO("SineModel", "Shutdown");
+
 }
 
 void SineModel::SetupSubscriptions()
@@ -67,8 +66,7 @@ void SineModel::SetupSubscriptions()
 
 void SineModel::handleStartCommand(const QVariant& value)
 {
-    LOG_DEBUG("SineModel",
-              QString("sine/cmd/start = %1").arg(value.toBool() ? "true" : "false"));
+
     if (!value.toBool()) {
         return;
     }
@@ -76,13 +74,12 @@ void SineModel::handleStartCommand(const QVariant& value)
     m_paused = false;
     startTimer();
     Publish("sine/status", QVariant("running"));
-    LOG_INFO("SineModel", "Signal generation started");
+
 }
 
 void SineModel::handleStopCommand(const QVariant& value)
 {
-    LOG_DEBUG("SineModel",
-              QString("sine/cmd/stop = %1").arg(value.toBool() ? "true" : "false"));
+
     if (!value.toBool()) {
         return;
     }
@@ -91,13 +88,12 @@ void SineModel::handleStopCommand(const QVariant& value)
     m_currentT = 0.0;
     stopTimer();
     Publish("sine/status", QVariant("stopped"));
-    LOG_INFO("SineModel", "Signal generation stopped");
+
 }
 
 void SineModel::handlePauseCommand(const QVariant& value)
 {
-    LOG_DEBUG("SineModel",
-              QString("sine/cmd/pause = %1").arg(value.toBool() ? "true" : "false"));
+
     if (!value.toBool()) {
         return;
     }
@@ -105,41 +101,37 @@ void SineModel::handlePauseCommand(const QVariant& value)
     if (m_paused) {
         stopTimer();
         Publish("sine/status", QVariant("paused"));
-        LOG_INFO("SineModel", "Signal generation paused");
+
     } else {
         if (m_running) {
             startTimer();
         }
         Publish("sine/status", QVariant("running"));
-        LOG_INFO("SineModel", "Signal generation resumed");
+
     }
 }
 
 void SineModel::handleFrequencyCommand(const QVariant& value)
 {
-    LOG_DEBUG("SineModel",
-              QString("sine/cmd/frequency = %1").arg(value.toDouble()));
+
     m_frequency = qMax(1.0, qMin(1000.0, value.toDouble()));
 }
 
 void SineModel::handleAmplitudeCommand(const QVariant& value)
 {
-    LOG_DEBUG("SineModel",
-              QString("sine/cmd/amplitude = %1").arg(value.toDouble()));
+
     m_amplitude = qMax(0.0, qMin(10.0, value.toDouble()));
 }
 
 void SineModel::handlePhaseCommand(const QVariant& value)
 {
-    LOG_DEBUG("SineModel",
-              QString("sine/cmd/phase = %1").arg(value.toDouble()));
+
     m_phase = qMax(0.0, qMin(360.0, value.toDouble()));
 }
 
 void SineModel::handleSampleCountCommand(const QVariant& value)
 {
-    LOG_DEBUG("SineModel",
-              QString("sine/cmd/sampleCount = %1").arg(value.toInt()));
+
     m_sampleCount = qMax(10, qMin(500, value.toInt()));
 }
 
@@ -168,7 +160,7 @@ void SineModel::setupTimer()
                      this, &SineModel::onTimerTick,
                      Qt::DirectConnection);
     m_timerConfigured = true;
-    LOG_INFO("SineModel", "Timer initialized in model thread");
+
 }
 
 void SineModel::startTimer()

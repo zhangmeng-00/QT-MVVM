@@ -27,7 +27,6 @@
 #include "ValueChangedPolicy.h"
 #include "Mediator.h"
 #include "Observe.h"
-#include "LogEntry.h"
 
 #include <iostream>
 #include <iomanip>
@@ -489,8 +488,6 @@ static BenchResult runPolicyCompare(MediatorFixture& fix,
 int main(int argc, char* argv[])
 {
     QCoreApplication app(argc, argv);
-    qRegisterMetaType<LogEntry>("LogEntry");
-    qRegisterMetaType<QList<LogEntry>>("QList<LogEntry>");
     qRegisterMetaType<PolicyPtr>("PolicyPtr");
 
     initOutput();
@@ -540,7 +537,9 @@ int main(int argc, char* argv[])
         printResult(runCrossThreadTyped(fix, "int",      10000, QVariant(0)));
         printResult(runCrossThreadTyped(fix, "double",   10000, QVariant(0.0)));
         printResult(runCrossThreadTyped(fix, "QString",  10000, QVariant(QString("x"))));
-        printResult(runCrossThreadTyped(fix, "LogEntry", 10000, QVariant::fromValue(LogEntry())));
+        QVariantMap map;
+        map.insert(QStringLiteral("value"), 1);
+        printResult(runCrossThreadTyped(fix, "QVariantMap", 10000, map));
     }
 
     // === [5/5] Policy ===

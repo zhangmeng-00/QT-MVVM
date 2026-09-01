@@ -27,6 +27,7 @@ description: "Use when planning a MediatorCore/MediatorRuntime/MediatorBinding M
 - 是否需要 Superpowers 规格与计划。
 - **View 事件契约表**：每个页面的控件事件 → senderId（EventIds 常量，禁止裸字符串）→ 调用的 BaseViewModel 虚方法（`onClicked` / `onValueChanged` 等）→ 具体 ViewModel 子类 override 职责。
 - **消息载荷类型表**：tag → 发布方 → 订阅方 → QVariant 类型（按优先级：Qt 基础类型 → `QVariantMap` → `QVariantList` → 自定义类型）→ 自定义类型准入理由与注册位置。
+- **全局组件装配表**：每个全局共享组件 → 所属 target/模块（应用目标，非共享 `MediatorRuntime`）→ 显式参数/配置来源 → 安装顺序 → Shutdown 反向资源关闭与 `RemoveComponent` 顺序。装配入口为 `Bootstrap::InstallAll` / `Bootstrap::Shutdown`，关闭后清空状态并支持再次安装。
 - 跨层自查清单。
 
 ## 分流规则
@@ -102,5 +103,6 @@ QML 路径：
 - [ ] 是否决定 Message/Policy 是否需要专项设计。
 - [ ] 是否输出 View 事件契约表（事件/senderId/虚方法/override）。
 - [ ] 是否输出消息载荷类型表（含优先级与自定义类型准入理由）。
+- [ ] 是否输出全局组件装配表（组件/target 模块/显式参数与配置来源/安装顺序/Shutdown 反向关闭与移除/状态重置）。
 - [ ] 是否明确专项 skill 调用顺序。
 - [ ] 是否避免越级调用和逆向调用。

@@ -1,6 +1,13 @@
 # ext/ - MediatorMVAQt optional extension libraries
-add_subdirectory(binding)
-add_subdirectory(logging)
+if(MEDIATOR_BINDING_EFFECTIVE)
+    add_subdirectory(binding)
+endif()
+if(MEDIATOR_LOGGING_CORE_EFFECTIVE)
+    add_subdirectory(logging-core)
+endif()
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    add_subdirectory(logging)
+endif()
 
 # QML 模块为可选：仅当 MEDIATOR_ENABLE_QML=ON 时才引入 Qt5::Qml/Quick 依赖并构建，
 # 默认 OFF 时与纯 Widgets 构建完全一致（零额外依赖）。

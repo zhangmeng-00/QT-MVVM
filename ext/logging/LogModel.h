@@ -34,6 +34,13 @@ public:
                       bool useSeparateThread = false);
     ~LogModel() override;
 
+    /*
+     * 关闭日志存储
+     *
+     * 副作用：在 LogModel 所属线程关闭 SQLite 连接。
+     */
+    void shutdown();
+
 protected:
     // 设置订阅
     void SetupSubscriptions() override;
