@@ -62,7 +62,7 @@ signals:
 
 protected:
     void SetupSubscriptions() override;
-    void ObserveData(const QString& tag, const QVariant& value) override;
+    void ProcessData(const QString& tag, const QVariant& value) override;
 
     // ===== View 输入事件（重写 BaseViewModel 虚方法契约） =====
     void onClicked(const QString& senderId) override;

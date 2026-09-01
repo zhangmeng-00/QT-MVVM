@@ -1,4 +1,9 @@
-﻿# TODO
+# TODO
+
+## 当前任务（BaseViewModel 队列分发与 Model 生命周期修复）
+- [x] 为 BaseViewModel 增加与 BaseModel 一致的线程安全队列分发；验证事件可在所属线程执行且排队失败可恢复。
+- [x] 修复 BaseModel/BaseViewModel 生命周期边界；验证 initialize 幂等、shutdown 后拒绝新消息、未知 tag 可诊断。
+- [x] 补充并运行定向测试及 Debug 构建；BaseViewModelTests 与 ModbusModuleTests 通过，SinewaveDemoTests 因运行时退出码 -2147483645 未通过。
 
 ## 当前任务（修复 Mediator sticky replay 语义）
 - [x] 明确可验证目标：晚订阅的 sticky 订阅者（AlwaysPolicy(true)）必须收到订阅前同 typeName+tag 的最后一次发布值，无论发布时有无订阅者在场
@@ -642,3 +647,41 @@
 - 剩余建议：
   - companion skills 体积较大，尤其 `design-taste-frontend` 超过 1200 行；后续若作为公共 GitHub 包长期维护，建议将其保持为 optional 或拆出 vendor/companion 来源说明。
   - 当前分发包验证了结构、脚本和模板创建，未实际在 Codex/Claude Code/OpenCode 客户端中加载 UI 列表。
+
+## 当前任务（实施 Bootstrap 全局组件装配契约）
+- [x] 复核提交 `524b9cf` 的规格与 `AppContext::AddComponent()`、Mediator 析构边界，识别失败回滚和 Shutdown 语义缺口
+- [x] 修正规格：Bootstrap 位于应用层；InstallAll 仅主线程调用且幂等；部分组装失败不可重试；Shutdown 只做组件级反向关闭
+- [x] 先新增 Bootstrap 行为测试，再实现 Sinewave Widgets/QML/双视图入口的应用层 Bootstrap
+- [x] 将装配契约同步到 7 个 core/governance skills 与全局安装镜像
+- [x] 将 Bootstrap 骨架同步到 Widgets/QML 两套模板及 README/MANIFEST/状态说明
+- [x] 重新生成发布 zip，并执行构建、CTest、模板同步、skills 结构和安装验证
+- [x] 在评审部分记录修改范围、验证证据、外部阻塞与剩余风险
+
+## 评审（实施 Bootstrap 全局组件装配契约）
+- 规格结论：应用专属 Bootstrap 位于 `demo/sinewave` 应用 target，避免 `MediatorRuntime` 反向依赖 `ext/logging` 和业务 Model；`InstallAll` 仅在主线程事件循环前调用，部分构造失败为不可恢复启动失败；`Shutdown` 只执行组件级反向关闭，Mediator 线程仍由 `AppContext` 析构负责。
+- TDD 证据：RED 阶段 CMake 因缺少 `demo/sinewave/Bootstrap.cpp` 配置失败；GREEN 阶段 `BootstrapTests` 构建并通过，覆盖完整装配快照、重复安装和重复关闭。
+- 实现范围：新增 `demo/sinewave/Bootstrap.h/.cpp`，三个入口统一调用 `InstallAll` / `Shutdown`；Dual Demo 的共享 ViewModel 仍由测试入口显式创建，不进入 Bootstrap；QML 目标补齐 `MediatorLogging` 与 Qt Sql 依赖。
+- Skills/模板：7 个 core/governance Skills 与全局 Codex 镜像哈希一致；Widgets/QML 两套模板的 `Bootstrap.cpp` 与工作区源文件 SHA-256 一致；QML 模板只保留无 UI `LogModel`，未引入 Widgets/Binding。
+- 构建与测试：仓库 x86 Debug 全构建通过；CTest 11/11 通过；Sinewave Widgets/QML/Dual 三目标构建通过；两种脚手架生成项目均使用 `vs2019-x86` preset 配置并成功构建 `SinewaveDemo`。
+- 发布验证：Widgets/QML 模板同步均为 0 个内容差异；脚手架回归 2/2；Skills 结构校验 16 通过、0 失败、1 个既有不可分类片段跳过；Codex/OpenCode `-NoCompanions` 各安装 21 个，Claude Code `-CoreOnly` 安装 13 个；ZIP 共 213 个条目且不含 build/.git/__pycache__/二进制产物。
+- 验证边界：`verify_skill_templates.py` 的完整独立翻译单元模式仍会把多项既有上下文片段误判为可独立编译，产生 14 个失败；本轮没有扩大范围重写该验证器，采用其 `--skip-cpp` 结构模式，并以真实 Demo/测试/生成项目构建作为 C++ 编译证据。
+- 外部阻塞：Oracle 提供方连续返回超时及 `unsupported_country_region_territory`，未取得 Oracle 架构审查结果；本轮决策由实际 CMake 依赖图、AppContext 源码、Plan/Explore 审计和可执行验证共同约束。
+- 独立审查第一轮：目标/上下文/代码质量通道判定失败，发现 QML Logger tag 与失败清理缺失、Qt Sql 依赖文档遗漏、跨线程组件未销毁、Bootstrap 静态状态不能安全重装、根 README 仍示范直接 AddComponent；安全通道因 team-mode 未启用而无结论。
+- 审查修复：新增 `AppContext::RemoveComponent()` 与析构兜底清理；LogModel 在所属线程关闭 SQLite；Bootstrap 反向关闭并删除 SineModel/LogModel、清空指针/上下文、支持重装；QML/dual 失败路径统一 Shutdown，QML 补 Logger tag；根 README 与 QML Qt Sql 文档已同步。
+- 修复验证：BootstrapTests 新增 Shutdown 后两个 `QPointer` 归零和关闭后重装用例；仓库 x86 Debug 全构建与 CTest 11/11 再次通过；最新 Widgets/QML 生成项目均成功构建 Demo；两套模板 0 内容差异；ZIP 213 条目门禁通过。
+- 评审结论：修复后通过可执行质量门；安全专项通道因环境缺少 team-mode 保持未单独批准，但本轮无新外部依赖、凭据、网络或输入面。未提交 Git。工作区原有 `demo/CMakeLists.txt` 修改及 build/.qtcreator/.omo 等未跟踪目录未纳入本轮改动。
+
+## 当前任务（增加 DeepSeek Harness 技能包安装器）
+- [x] 检查现有 Codex、Claude Code、OpenCode 安装器、包结构和发布验证约定
+- [x] 确认方案：新增显式 `-Destination` 安装器，不猜测 DeepSeek Harness 默认路径，不修改 Harness 配置，不转换未知原生格式
+- [x] 编写并自审规格：`docs/superpowers/specs/2026-08-25-deepseek-harness-installer-design.md`
+- [x] 用户复核规格后编写实施计划
+- [x] 实现安装器、文档、ZIP 和验证
+
+## 评审（增加 DeepSeek Harness 技能包安装器）
+- 设计：采用显式 `-Destination`，不猜测 DeepSeek Harness 默认目录，不修改 Harness 配置，不转换未知原生格式。
+- 实现：新增 `dist/mvvm-skills-pack/install/deepseek-harness/install.ps1`，复用 core/governance/companions 分组和无 BOM 规范化逻辑。
+- 测试：安装器测试覆盖空目标失败、默认 23 个 Skills、CoreOnly 13 个、NoGovernance 15 个、NoCompanions 21 个、外部文件保留和 SKILL.md 无 BOM。
+- 发布：README、MANIFEST、CHANGELOG 已同步；ZIP 已重新生成并检查禁止内容。
+- 剩余边界：未启动 DeepSeek Harness 客户端；本次仅验证标准 `SKILL.md` 目录兼容性。
+

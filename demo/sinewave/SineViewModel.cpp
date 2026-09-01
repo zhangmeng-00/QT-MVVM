@@ -70,7 +70,7 @@ void SineViewModel::SetupSubscriptions()
               std::make_shared<AlwaysPolicy>(true)); // sticky：晚订阅立即得到当前状态
 }
 
-void SineViewModel::ObserveData(const QString& tag, const QVariant& value)
+void SineViewModel::ProcessData(const QString& tag, const QVariant& value)
 {
     if (tag == "sine/point") {
         handlePoint(value);

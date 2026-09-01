@@ -1,4 +1,5 @@
 #include <QtTest/QtTest>
+#include <QThread>
 
 #include "BaseViewModel.h"
 #include "SineViewModel.h"
@@ -39,6 +40,19 @@ public:
     int valueChangedCount = 0;
     double lastValue = 0.0;
     QString lastValueSenderId;
+
+protected:
+    void ProcessData(const QString& tag, const QVariant& value) override
+    {
+        if (tag == QStringLiteral("test/value")) {
+            processedValue = value.toInt();
+            processedThread = QThread::currentThread();
+        }
+    }
+
+public:
+    int processedValue = 0;
+    QThread* processedThread = nullptr;
 
     void onClicked(const QString& senderId) override
     {
@@ -152,6 +166,14 @@ private slots:
         QCOMPARE(publishSpy.count(), 1);
         QCOMPARE(publishSpy.at(0).at(0).toString(), QStringLiteral("sine/cmd/start"));
         QCOMPARE(publishSpy.at(0).at(1).toBool(), true);
+    }
+
+    void queuedDataRunsOnViewModelThread()
+    {
+        TestVM vm;
+        vm.OnDataReceived(QStringLiteral("test/value"), QVariant(42));
+        QTRY_COMPARE(vm.processedValue, 42);
+        QCOMPARE(vm.processedThread, vm.thread());
     }
 };
 

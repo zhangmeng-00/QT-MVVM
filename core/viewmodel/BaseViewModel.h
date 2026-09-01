@@ -1,6 +1,10 @@
 #pragma once
 #include <QObject>
 #include <QDateTime>
+#include <QMutex>
+#include <QPair>
+#include <QList>
+#include <atomic>
 
 #include "ActorObserve.h"
 
@@ -16,6 +20,7 @@ public:
     explicit BaseViewModel(QObject* parent = nullptr)
         : ActorObserve(parent)
     {}
+    ~BaseViewModel() override { m_shuttingDown.store(true); }
 
     // 公开的 Publish 槽，供 Binding 层调用
     // 通过元对象系统调用时需要是 slot 或 Q_INVOKABLE
@@ -59,5 +64,14 @@ public:
     Q_INVOKABLE virtual void onReturnPressed(const QString& senderId = QString()) {}
 
 protected:
-           // 子类实现 ObserveData(tag, value)
+    void ObserveData(const QString& tag, const QVariant& value) override;
+    virtual void ProcessData(const QString& tag, const QVariant& value) { Q_UNUSED(tag); Q_UNUSED(value); }
+
+private:
+    void Enqueue(const QString& tag, const QVariant& value);
+    void Drain();
+    QMutex m_queueMutex;
+    QList<QPair<QString, QVariant>> m_queue;
+    std::atomic<bool> m_drainScheduled{false};
+    std::atomic<bool> m_shuttingDown{false};
 };

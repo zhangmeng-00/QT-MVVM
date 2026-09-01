@@ -31,11 +31,14 @@ add_executable(BaseViewModelTests
 target_include_directories(BaseViewModelTests
     PRIVATE
         ${CMAKE_SOURCE_DIR}/demo/sinewave
+        ${CMAKE_SOURCE_DIR}/app/log
 )
 
 target_link_libraries(BaseViewModelTests
     PRIVATE
         MediatorCore
+        MediatorLogging
+        MediatorRuntime
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Gui
         Qt${QT_VERSION_MAJOR}::Test

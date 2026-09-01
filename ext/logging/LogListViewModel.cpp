@@ -227,7 +227,7 @@ void LogListViewModel::SetupSubscriptions()
     Subscribe(m_subscribeTag, QVariant::fromValue(QList<LogEntry>()), std::make_shared<AlwaysPolicy>(true));
 }
 
-void LogListViewModel::ObserveData(const QString& tag, const QVariant& value)
+void LogListViewModel::ProcessData(const QString& tag, const QVariant& value)
 {
     if (tag != m_subscribeTag) {
         return;
@@ -236,3 +236,4 @@ void LogListViewModel::ObserveData(const QString& tag, const QVariant& value)
     const QList<LogEntry> logs = value.value<QList<LogEntry>>();
     m_tableModel->setLogEntries(logs);
 }
+
