@@ -1,4 +1,4 @@
-# MediatorLogging - log persistence + log list UI library
+# MediatorLoggingUi - optional log persistence and Widgets UI library
 # Depends on MediatorCore + MediatorBinding + Qt5::Widgets + Qt5::Sql
 #
 # Purpose: Subscribe to log messages via Mediator, persist to SQLite, provide UI list display

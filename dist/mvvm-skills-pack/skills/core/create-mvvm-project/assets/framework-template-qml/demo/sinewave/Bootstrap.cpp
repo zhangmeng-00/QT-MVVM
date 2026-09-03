@@ -1,7 +1,6 @@
 #include "Bootstrap.h"
 
 #include "AppContext.h"
-#include "LogModel.h"
 #include "SineModel.h"
 
 #include <QMetaObject>
@@ -25,14 +24,8 @@ Bootstrap::CoreObjects Bootstrap::InstallAll(AppContext& context)
         return coreObjects;
     }
 
-    LogModel* const logModel = context.AddComponent<LogModel>(
-        QStringLiteral("user/logging"),
-        QStringLiteral("user/logList"),
-        nullptr,
-        true);
     SineModel* const sineModel = context.AddComponent<SineModel>(nullptr, true);
 
-    coreObjects.logModel = logModel;
     coreObjects.sineModel = sineModel;
     installedContext = &context;
     shutdownCompleted = false;
@@ -57,20 +50,6 @@ void Bootstrap::Shutdown(AppContext& context)
         }
         context.RemoveComponent(sineModel);
         coreObjects.sineModel = nullptr;
-    }
-
-    if (coreObjects.logModel != nullptr) {
-        LogModel* const logModel = coreObjects.logModel;
-        if (QThread::currentThread() == logModel->thread()) {
-            logModel->shutdown();
-        } else {
-            QMetaObject::invokeMethod(
-                logModel,
-                [logModel]() { logModel->shutdown(); },
-                Qt::BlockingQueuedConnection);
-        }
-        context.RemoveComponent(logModel);
-        coreObjects.logModel = nullptr;
     }
 
     shutdownCompleted = true;

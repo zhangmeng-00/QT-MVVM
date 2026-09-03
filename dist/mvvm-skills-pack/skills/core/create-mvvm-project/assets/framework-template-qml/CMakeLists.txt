@@ -38,9 +38,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(QT_VERSION_MAJOR 5)
-# QML 变体：相比 Widgets 模板，移除 Widgets 与 ext/binding；ext/logging 仅保留 LogModel。
-# 增加 Qml/Quick 组件（声明式 View 需要）。Charts 由 demo/sinewave 按需 find_package。
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Sql Network SerialBus Qml Quick)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
 
 if(MSVC)
     add_compile_options(/utf-8)
@@ -48,9 +46,32 @@ endif()
 
 option(MEDIATOR_BUILD_TESTS "Build Mediator tests" OFF)
 
-# QML 支持门控：本模板为 QML 变体，默认 ON（Qml/Quick 已在 find_package 中引入）。
-# 置为 OFF 可退回纯 Core 构建（demo 与 ext/qml 一并跳过，且不依赖 Qml/Quick）。
+# QML 支持门控：默认 OFF，保证现有 Widgets 构建零依赖 Qml/Quick。
+# 开启后才会 find_package(Qt5::Qml/Quick) 并构建 ext/qml 模块。
 option(MEDIATOR_ENABLE_QML "Enable QML support (Qt Quick bindings)" ON)
+option(MEDIATOR_ENABLE_BINDING "Enable Qt Widgets property binding" OFF)
+option(MEDIATOR_ENABLE_LOGGING_CORE "Enable structured logging service" OFF)
+option(MEDIATOR_ENABLE_LOGGING_UI "Enable SQLite and Widgets logging UI" OFF)
+set(MEDIATOR_LOGGING_CORE_EFFECTIVE ${MEDIATOR_ENABLE_LOGGING_CORE})
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    set(MEDIATOR_LOGGING_CORE_EFFECTIVE ON)
+endif()
+if(MEDIATOR_ENABLE_QML)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui Qml Quick)
+endif()
+
+# Demo 程序门控：默认 ON 保持既有行为。关闭可跳过 demo（其依赖 Qt5::Charts），
+# 供未安装 Qt Charts 模块的环境使用纯库构建。
+option(MEDIATOR_BUILD_DEMOS "Build demo programs" ON)
+
+set(MEDIATOR_BINDING_EFFECTIVE ${MEDIATOR_ENABLE_BINDING})
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    set(MEDIATOR_BINDING_EFFECTIVE ON)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+endif()
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Sql)
+endif()
 
 # ============================================================
 # Framework libraries
@@ -58,9 +79,10 @@ option(MEDIATOR_ENABLE_QML "Enable QML support (Qt Quick bindings)" ON)
 
 add_subdirectory(core)       # MediatorCore - pure message framework
 add_subdirectory(app)        # MediatorRuntime - application runtime
-add_subdirectory(ext)        # MediatorLogging + MediatorQml（QML 由 MEDIATOR_ENABLE_QML 门控）
-add_subdirectory(demo)       # Demo programs（QML demo 由 MEDIATOR_ENABLE_QML 门控）
-
+add_subdirectory(ext)        # MediatorQml and optional logging extensions
+if(MEDIATOR_BUILD_DEMOS)
+    add_subdirectory(demo)   # Demo programs（依赖 Qt5::Charts）
+endif()
 
 # ============================================================
 # Tests

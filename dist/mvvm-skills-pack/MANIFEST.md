@@ -13,8 +13,8 @@ These skills are the MVVM framework series and should be installed together.
 | `design-mvvm-framework` | `design-mvvm-framework` | Plan MVVM feature scope, responsibilities, tag flow, startup relationships, and skill order. |
 | `design-mediator-message` | `design-mediator-message` | Design Mediator tags, QVariant types, custom type registration, and publish/subscribe contracts. |
 | `design-mediator-policy` | `design-mediator-policy` | Select or design subscription policies such as AlwaysPolicy, replay, ValueChangedPolicy, filters, and throttling. |
-| `write-app-bootstrapper` | `write-app-bootstrapper` | Write main.cpp, AppContext component registration/removal, reverse shutdown, logger tags, and meta-type registration. |
-| `write-model` | `write-model` | Write BaseModel subclasses with queue/drain, tag-to-private-handler mapping, publish output, lifecycle, and logs. |
+| `write-app-bootstrapper` | `write-app-bootstrapper` | Write main.cpp, AppContext component registration/removal, reverse shutdown, optional service injection, and meta-type registration. |
+| `write-model` | `write-model` | Write BaseModel subclasses with queue/drain, tag-to-private-handler mapping, publish output, lifecycle, and optional injected logging. |
 | `write-viewmodel` | `write-viewmodel` | Write BaseViewModel subclasses with Q_PROPERTY UI state, command publishing, and tag-to-private-handler subscription mapping. |
 | `write-view` | `write-view` | Write Qt QWidget/View classes, layouts, child views, ViewModel creation, binding, events, and style interfaces. |
 | `write-view-style` | `write-view-style` | Write or optimize Qt QSS from reference images, screenshots, UI direction, or companion UI/UX skill output. |
@@ -73,8 +73,8 @@ The MVVM skills reference the Superpowers planning/spec workflow, but this packa
 - `skills/core/create-mvvm-project/assets/framework-template/`: Qt Widgets framework template copied by `create-mvvm-project`.
 - `skills/core/create-mvvm-project/assets/framework-template-qml/`: Qt Quick/QML framework template copied by `create-mvvm-project --qml`.
 - `skills/core/create-mvvm-project/assets/framework-template/demo/sinewave/Bootstrap.h/.cpp`: Widgets application-target Bootstrap lifecycle skeleton (`InstallAll` before View creation; reverse close/remove/reset after `app.exec()`, with reinstall support).
-- `skills/core/create-mvvm-project/assets/framework-template-qml/demo/sinewave/Bootstrap.h/.cpp`: QML application-target Bootstrap lifecycle skeleton (`InstallAll` before QML load; Logger tag and failure cleanup in main; reverse close/remove/reset after `app.exec()`).
-- Both templates include AppContext-owned cross-thread component removal (migration to the caller thread before deletion); their logging targets require Qt Sql, while the QML variant keeps only the no-UI `LogModel`.
+- `skills/core/create-mvvm-project/assets/framework-template-qml/demo/sinewave/Bootstrap.h/.cpp`: QML application-target Bootstrap lifecycle skeleton (`InstallAll` before QML load; failure cleanup in main; reverse close/remove/reset after `app.exec()`).
+- Both templates include AppContext-owned cross-thread component removal. Logging is optional: LoggingCore contains Logger/LogEntry, while Widgets LoggingUi adds Qt Sql persistence and UI; the QML template does not enable LoggingUi by default.
 - `skills/core/create-mvvm-project/scripts/create_project.py`: project creation script.
 - `skills/core/refactor-to-mvvm-project/SKILL.md`: existing-project migration workflow.
 - `skills/governance/`: large-program AI constraint skills that orchestrate the core MVVM skills.

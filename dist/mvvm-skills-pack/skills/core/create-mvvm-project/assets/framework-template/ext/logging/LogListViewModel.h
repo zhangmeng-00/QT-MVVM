@@ -59,3 +59,4 @@ private:
     LogListTableModel* m_tableModel = nullptr;
     QString m_subscribeTag;
 };
+

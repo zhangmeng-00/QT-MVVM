@@ -1,8 +1,6 @@
 ﻿#include "SineView.h"
 #include "SineViewModel.h"
 #include "SineViewEventIds.h"
-#include "LogListView.h"
-#include "LogListViewModel.h"
 #include "Binding.h"
 #include "AppContext.h"
 
@@ -19,7 +17,6 @@
 SineView::SineView(QWidget* parent)
     : QWidget(parent)
     , m_viewModel(new SineViewModel(this))
-    , m_logListView(new LogListView(this))
 {
     setupUI();
     setupChart();
@@ -27,16 +24,8 @@ SineView::SineView(QWidget* parent)
     setupBindings();
     setupConnections();
 
-    // 将 ViewModel 和 LogListViewModel 注册到 Mediator
+    // 将 ViewModel 注册到 Mediator
     AppContext::instance().ConnectObserve(m_viewModel);
-
-    // LogListView 内部的 viewModel 也需要注册
-    if (auto* logVM = m_logListView->viewModel()) {
-        auto* obs = dynamic_cast<Observe*>(logVM);
-        if (obs) {
-            AppContext::instance().ConnectObserve(obs);
-        }
-    }
 
     // 推送默认参数
     m_viewModel->publishDefaults();
@@ -133,11 +122,6 @@ void SineView::setupUI()
     controlsLayout->addStretch();
     middleLayout->addWidget(controlsGroup, 1);
     mainLayout->addLayout(middleLayout, 1);
-
-    // ===== 底部日志列表 =====
-    auto* logLabel = new QLabel(QStringLiteral("实时日志:"));
-    mainLayout->addWidget(logLabel);
-    mainLayout->addWidget(m_logListView, 1);
 
     setWindowTitle(QStringLiteral("Sine Wave Demo"));
     resize(1000, 700);

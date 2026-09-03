@@ -27,7 +27,7 @@
  *   （进程保持存活，供人工目视与外部 kill 冒烟）
  *
  * 注：框架头（含 Logger.h → LogEntry.h）先于 Qt GUI 头包含。
- * LogEntry.h 已内置 Windows ERROR 宏 #undef 守卫（见 core/model/LogEntry.h），
+ * 可选日志扩展的 LogEntry.h 已内置 Windows ERROR 宏 #undef 守卫，
  * 此处顺序不再是硬性约束，仅为可读性保持框架头在前。
  */
 #include "AppContext.h"

@@ -3,7 +3,6 @@
 
 #include "AppContext.h"
 #include "Bootstrap.h"
-#include "Logger.h"
 #include "Observe.h"
 #include "SineQmlRegistration.h"
 
@@ -37,7 +36,6 @@ int main(int argc, char* argv[])
     AppContext& ctx = AppContext::instance();
 
     Bootstrap::InstallAll(ctx);
-    Logger::instance()->setPublishTag(QStringLiteral("user/logging"));
 
     // ============================================================
     // ============================================================

@@ -38,7 +38,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(QT_VERSION_MAJOR 5)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Widgets Sql Network SerialBus)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
 
 if(MSVC)
     add_compile_options(/utf-8)
@@ -46,15 +46,40 @@ endif()
 
 option(MEDIATOR_BUILD_TESTS "Build Mediator tests" OFF)
 
+# QML 支持门控：默认 OFF，保证现有 Widgets 构建零依赖 Qml/Quick。
+# 开启后才会 find_package(Qt5::Qml/Quick) 并构建 ext/qml 模块。
+option(MEDIATOR_ENABLE_QML "Enable QML support (Qt Quick bindings)" OFF)
+option(MEDIATOR_ENABLE_BINDING "Enable Qt Widgets property binding" ON)
+option(MEDIATOR_ENABLE_LOGGING_CORE "Enable structured logging service" OFF)
+option(MEDIATOR_ENABLE_LOGGING_UI "Enable SQLite and Widgets logging UI" OFF)
+set(MEDIATOR_LOGGING_CORE_EFFECTIVE ${MEDIATOR_ENABLE_LOGGING_CORE})
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    set(MEDIATOR_LOGGING_CORE_EFFECTIVE ON)
+endif()
+
+# Demo 程序门控：默认 ON 保持既有行为。关闭可跳过 demo（其依赖 Qt5::Charts），
+# 供未安装 Qt Charts 模块的环境使用纯库构建。
+option(MEDIATOR_BUILD_DEMOS "Build demo programs" ON)
+
+set(MEDIATOR_BINDING_EFFECTIVE ${MEDIATOR_ENABLE_BINDING})
+if(MEDIATOR_BUILD_DEMOS OR MEDIATOR_ENABLE_LOGGING_UI)
+    set(MEDIATOR_BINDING_EFFECTIVE ON)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+endif()
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Sql)
+endif()
+
 # ============================================================
 # Framework libraries
 # ============================================================
 
 add_subdirectory(core)       # MediatorCore - pure message framework
 add_subdirectory(app)        # MediatorRuntime - application runtime
-add_subdirectory(ext)        # MediatorBinding, MediatorLogging
-add_subdirectory(demo)       # Demo programs
-
+add_subdirectory(ext)        # Optional binding, logging, and QML extensions
+if(MEDIATOR_BUILD_DEMOS)
+    add_subdirectory(demo)   # Demo programs（依赖 Qt5::Charts）
+endif()
 
 # ============================================================
 # Tests

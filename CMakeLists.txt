@@ -76,7 +76,7 @@ endif()
 
 add_subdirectory(core)       # MediatorCore - pure message framework
 add_subdirectory(app)        # MediatorRuntime - application runtime
-add_subdirectory(ext)        # MediatorBinding, MediatorLogging
+add_subdirectory(ext)        # Optional binding, logging, and QML extensions
 if(MEDIATOR_BUILD_DEMOS)
     add_subdirectory(demo)   # Demo programs（依赖 Qt5::Charts）
 endif()

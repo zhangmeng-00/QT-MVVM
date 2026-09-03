@@ -5,7 +5,7 @@
 #   - mediator/    Mediator, Observe, Topic
 #   - actor/       ActorObserve
 #   - policy/      ISubscriptionPolicy, AlwaysPolicy, ValueChangedPolicy
-#   - model/       IModel, BaseModel, LogEntry
+#   - model/       IModel, BaseModel
 
 add_library(MediatorCore
     # policy
@@ -32,18 +32,18 @@ add_library(MediatorCore
     # model
     model/BaseModel.h
     model/BaseModel.cpp
-    model/LogEntry.h
     model/IModel.h
 )
 
 target_include_directories(MediatorCore
     PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/actor
-        ${CMAKE_CURRENT_SOURCE_DIR}/mediator
-        ${CMAKE_CURRENT_SOURCE_DIR}/model
-        ${CMAKE_CURRENT_SOURCE_DIR}/policy
-        ${CMAKE_CURRENT_SOURCE_DIR}/viewmodel
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/actor>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/mediator>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/model>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/policy>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/viewmodel>
+        $<INSTALL_INTERFACE:include/MediatorCore>
 )
 
 target_link_libraries(MediatorCore
@@ -65,10 +65,11 @@ install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/
     PATTERN "build" EXCLUDE
 )
 
-install(TARGETS MediatorCore
+install(TARGETS MediatorCore EXPORT MediatorCoreTargets
     ARCHIVE DESTINATION lib
     LIBRARY DESTINATION lib
 )
+install(EXPORT MediatorCoreTargets NAMESPACE Mediator:: DESTINATION lib/cmake/MediatorCore)
 
 include(CMakePackageConfigHelpers)
 

@@ -38,10 +38,12 @@ public:
     }
 
     void initialize() override {
+        if (m_initialized.exchange(true)) return;
         SetupSubscriptions();
     }
 
     void shutdown() override {
+        m_shuttingDown.store(true);
     }
 
     QString debugInfo() const override {
@@ -102,4 +104,6 @@ private:
     std::atomic<bool> m_drainScheduled{false};
 
     QHash<QString, HandlerFunc> m_handlers;
+    std::atomic<bool> m_initialized{false};
+    std::atomic<bool> m_shuttingDown{false};
 };

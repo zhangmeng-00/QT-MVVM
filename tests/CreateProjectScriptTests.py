@@ -1,4 +1,5 @@
 import importlib.util
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,8 @@ SCRIPT_PATH = (
     / "scripts"
     / "create_project.py"
 )
+SKILLS_ROOT = SCRIPT_PATH.parents[3]
+TEXT_SUFFIXES = {".txt", ".md", ".cmake", ".in", ".h", ".hpp", ".cpp", ".py"}
 
 
 def load_create_project_module():
@@ -49,6 +52,70 @@ class CreateProjectScriptTests(unittest.TestCase):
             module.write_text_with_project_encoding(path, "# 中文说明\n")
 
             self.assertTrue(path.read_bytes().startswith(b"\xef\xbb\xbf"))
+
+    def test_modbus_option_has_been_removed(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), "--help"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertNotIn("modbus", result.stdout.lower())
+
+    def test_templates_and_core_skills_do_not_use_legacy_logging(self):
+        forbidden = (
+            "Logger::instance",
+            "LOG_DEBUG",
+            "LOG_INFO",
+            "LOG_WARN",
+            "LOG_ERROR",
+            "LOG_FATAL",
+            "app/log",
+            "core/model/LogEntry",
+        )
+        roots = [SKILLS_ROOT / "core" / "create-mvvm-project" / "assets"]
+        violations = []
+        for root in roots:
+            for path in root.rglob("*"):
+                if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:
+                    continue
+                text = path.read_text(encoding="utf-8-sig")
+                for token in forbidden:
+                    if token in text:
+                        violations.append(f"{path.relative_to(SKILLS_ROOT)}: {token}")
+
+        self.assertEqual([], violations)
+
+        skill_text = "\n".join(
+            (SKILLS_ROOT / "core" / name / "SKILL.md").read_text(encoding="utf-8-sig")
+            for name in ("write-model", "write-app-bootstrapper")
+        )
+        self.assertNotIn('Logger::instance()->', skill_text)
+        self.assertNotIn('LOG_INFO("', skill_text)
+
+    def test_template_cmake_only_references_shipped_test_sources(self):
+        assets = SKILLS_ROOT / "core" / "create-mvvm-project" / "assets"
+        for template_name in ("framework-template", "framework-template-qml"):
+            tests_dir = assets / template_name / "tests"
+            cmake_text = (tests_dir / "CMakeLists.txt").read_text(encoding="utf-8-sig")
+            missing = []
+            for source_name in set(__import__("re").findall(r"\b[A-Za-z0-9_]+Tests\.cpp\b", cmake_text)):
+                if not (tests_dir / source_name).is_file():
+                    missing.append(source_name)
+            self.assertEqual([], missing, template_name)
+
+    def test_qml_template_loads_qt_targets_used_by_default(self):
+        cmake_path = (
+            SKILLS_ROOT
+            / "core"
+            / "create-mvvm-project"
+            / "assets"
+            / "framework-template-qml"
+            / "CMakeLists.txt"
+        )
+        cmake_text = cmake_path.read_text(encoding="utf-8-sig")
+        self.assertIn("REQUIRED COMPONENTS Gui Qml Quick", cmake_text)
 
 
 if __name__ == "__main__":

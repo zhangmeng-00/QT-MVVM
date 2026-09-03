@@ -1,3 +1,10 @@
 # ext/ - MediatorMVAQt optional extension libraries
-add_subdirectory(binding)
-add_subdirectory(logging)
+if(MEDIATOR_BINDING_EFFECTIVE)
+    add_subdirectory(binding)
+endif()
+if(MEDIATOR_LOGGING_CORE_EFFECTIVE)
+    add_subdirectory(logging-core)
+endif()
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    add_subdirectory(logging)
+endif()

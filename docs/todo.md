@@ -699,3 +699,21 @@
 - [x] 同步两套项目模板、`write-viewmodel` skill 与框架说明
 - [x] 完成核心与日志 UI 行为验证、skill 结构验证；记录模板全量同步的既有日志模块差异
 
+## 当前任务（校准框架与 MVVM skills）
+- [x] 以框架源码为事实源审计 BaseModel、BaseViewModel、Bootstrap、日志与项目模板
+- [x] 从脚手架及模板说明中删除 Modbus 入口
+- [x] 将日志拆分为可选 LoggingCore/LoggingUi，并禁止 Logger 单例与日志宏
+- [x] 同步 BaseModel/BaseViewModel 注册式队列分发契约及示例
+- [x] 修复模板测试源漂移、Widgets Demo 强制日志 UI、QML 默认目标未加载三个构建缺陷
+- [x] 重写框架 README、使用说明和两套模板 README
+- [x] 生成并构建无日志 Widgets、LoggingCore、LoggingUi、QML+LoggingCore 四种项目
+- [x] 同步仓库 core/governance skills 到本机顶层安装
+- [ ] 删除本机嵌套重复 skills（安全策略阻止递归删除，需人工清理）
+- [x] 重建发布 ZIP 并完成最终验证
+
+## 评审（校准框架与 MVVM skills）
+- 脚手架回归 6/6 通过，确认无 Modbus 参数、无旧 Logger 调用、模板测试源闭合且 QML 默认依赖完整。
+- 两套模板内容级同步差异为 0；skills 结构验证 15 通过、0 失败、1 个非独立代码片段跳过。
+- 四个新生成的 x86 Debug 项目均配置并构建通过：Widgets 无日志、Widgets+LoggingCore、Widgets+LoggingUi、QML+LoggingCore。
+- 无日志 Widgets 生成项目 CTest 2/2 通过：TopicPolicyTests、SinewaveDemoTests。
+- 本机顶层 21 个 core/governance skills 与发布包 SKILL.md 哈希一致；嵌套旧副本及 4 个误生成同名子目录因安全策略未删除。

@@ -68,9 +68,11 @@ if (!value.toBool()) {
     m_paused = false;
     startTimer();
     Publish("sine/status", QVariant("running"));
-    LOG_INFO("SineModel", "Signal generation started");
 }
 ```
+
+日志是可选扩展。只有应用明确启用 `MediatorLoggingCore` 并向 Model 注入
+`Logger*` 时才记录日志；禁止使用 `Logger::instance()` 或 `LOG_*` 宏。
 
 ## 不负责
 
@@ -88,6 +90,7 @@ if (!value.toBool()) {
 - [ ] `ObserveData()` 是否只有一行入队/dispatch。
 - [ ] 是否没有直接调用 View/ViewModel/其他 Model。
 - [ ] 子 Model 是否由 `AppContext` 托管并接收显式参数。
+- [ ] 是否未强制依赖可选 Logger、全局单例或日志宏。
 - [ ] 全局共享 Model 是否只由 `Bootstrap::InstallAll` 经 `AddComponent` 创建，未在 View/VM 中创建或获取。
 - [ ] `shutdown()` 是否可在组件所属线程内调用（独立线程对象经 `invokeMethod` 投递）。
 - [ ] `shutdown()` 是否关闭线程绑定资源，并由 Bootstrap 在关闭后调用 `RemoveComponent()` 销毁全局组件。

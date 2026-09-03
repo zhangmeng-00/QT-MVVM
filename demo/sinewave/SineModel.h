@@ -17,7 +17,7 @@
  * 分层（write-model）：
  *   - SetupSubscriptions() 只做 Subscribe(...) 和 RegisterHandlers({...})；
  *   - RegisterHandlers 的 lambda 只转发到私有 handler 函数；
- *   - 业务逻辑放在私有 handler，handler 第一行 LOG_DEBUG。
+ *   - 业务逻辑放在私有 handler；日志扩展按需显式注入。
  */
 class SineModel : public BaseModel {
     Q_OBJECT

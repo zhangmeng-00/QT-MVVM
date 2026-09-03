@@ -235,3 +235,4 @@ void LogListViewModel::handleLogEntries(const QVariant& value)
     const QList<LogEntry> logs = value.value<QList<LogEntry>>();
     m_tableModel->setLogEntries(logs);
 }
+

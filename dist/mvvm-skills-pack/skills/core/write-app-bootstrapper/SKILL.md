@@ -1,6 +1,6 @@
 ---
 name: write-app-bootstrapper
-description: "Use when writing or adjusting MediatorRuntime startup code: main.cpp, AppContext::AddComponent<T>() component registration order, Logger tags, qRegisterMetaType<T>(), top-level View creation, and keeping ViewModels owned by Views."
+description: "Use when writing or adjusting Qt MVVM application startup, component registration order, custom metatypes, top-level View creation, or shutdown lifecycle."
 ---
 
 # Write App Bootstrapper
@@ -23,7 +23,8 @@ description: "Use when writing or adjusting MediatorRuntime startup code: main.c
 - `Bootstrap` 不创建 View/ViewModel。
 - ViewModel 不由启动器创建，必须由对应 View 创建。
 - 全局自定义类型注册必须早于第一次 `Subscribe()` / `Publish()`。
-- Logger tag 在启动阶段设置清楚。
+- 日志不是标准装配项。仅在启用 `MediatorLoggingCore` 时，才通过 `AppContext::AddComponent<Logger>()` 显式安装并向依赖者注入。
+- 禁止使用 `Logger::instance()` 和 `LOG_*` 宏。
 
 ## 推荐输出
 
@@ -170,7 +171,6 @@ int main(int argc, char* argv[])
   #include <QUrl>
   #include "AppContext.h"
   #include "Bootstrap.h"
-  #include "Logger.h"
   #include "QmlViewModelRegistration.h"
   #include "TemperatureViewModel.h"
 
@@ -190,7 +190,7 @@ int main(int argc, char* argv[])
 
       QQmlApplicationEngine engine;
 
-      // setContextProperty 仅用于全局单例服务，不用于每 View 的 ViewModel
+      // setContextProperty 仅用于显式注册的全局服务，不用于每 View 的 ViewModel
       engine.rootContext()->setContextProperty("appContext", &ctx);
 
       engine.load(QUrl(QStringLiteral("qrc:/main.qml")));

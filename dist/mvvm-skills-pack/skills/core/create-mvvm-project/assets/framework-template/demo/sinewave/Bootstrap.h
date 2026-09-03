@@ -1,7 +1,6 @@
 #pragma once
 
 class AppContext;
-class LogModel;
 class SineModel;
 
 /*
@@ -13,7 +12,6 @@ class SineModel;
 namespace Bootstrap {
 
 struct CoreObjects {
-    LogModel* logModel = nullptr;
     SineModel* sineModel = nullptr;
 };
 

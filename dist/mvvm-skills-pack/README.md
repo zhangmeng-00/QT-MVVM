@@ -291,7 +291,7 @@ $design-taste-frontend
 - 应用 target 内的 `Bootstrap.h/.cpp` 集中装配全局 Model；它不放入 `app/`，不创建 View/ViewModel，也不关闭 `AppContext` 或 Mediator。
 - `main.cpp` 在 Widgets View 创建或 QML 加载前调用 `Bootstrap::InstallAll(ctx)`，在 `app.exec()` 返回后调用 `Bootstrap::Shutdown(ctx)`。
 - Model 由 Bootstrap 通过 `AppContext` 启动和托管；`AppContext::RemoveComponent()` 负责把跨线程组件迁移到调用线程后删除。Shutdown 在组件所属线程按反向顺序关闭资源，再移除组件并清空装配状态，以支持再次安装。
-- QML 启动器显式设置 Logger 发布 tag；QML 加载失败分支先执行 `Bootstrap::Shutdown(ctx)` 再返回。使用日志持久化的目标必须链接 Qt Sql；QML 模板保留无 UI 的 `LogModel`，但同样依赖 Qt Sql。
+- QML 加载失败分支先执行 `Bootstrap::Shutdown(ctx)` 再返回。QML 模板默认不安装 Logger 或日志持久化；需要日志时显式启用 LoggingCore，并由 AppContext 托管和注入 Logger。
 - View 由 `main.cpp` 或父 View 创建。
 - View 在自身构造流程中创建并注册 ViewModel。
 - ViewModel 不由启动器统一创建。
@@ -304,7 +304,7 @@ $design-taste-frontend
 - **事件通道**：View（Widgets/QML）只调用 `BaseViewModel` 的 `Q_INVOKABLE virtual` 事件虚方法（`onClicked` / `onValueChanged` 等），由具体 ViewModel 子类 override 处理；禁止 View 调用 `start()` / `stop()` 等子类业务语义方法。
 - **数据通道**：具体 ViewModel 的 `Q_PROPERTY` / signal 单向流向 View；Widgets 连接子类特有 signal 或读取子类属性时，仅允许局部 `qobject_cast`，不得把成员重新定义为具体类型。
 - **senderId**：是 View 内部 UI 事件来源的稳定标识，不是 Mediator tag，也不是业务状态。必须集中定义在 EventIds 契约中（C++ `SineViewEventIds::StartButton` / QML `SineViewEventIds.startButton`），Widgets 与 QML 复用同一份定义，禁止在 `.cpp` / `.qml` 散落裸字符串。
-- **QML 红线**：QML View 不得直接调用 Model；QML/JS 不写业务逻辑；`QmlMediatorBridge` 仅限系统级服务（Logger / AppContext 白名单），业务 Topic 必须经 ViewModel 转发。
+- **QML 红线**：QML View 不得直接调用 Model；QML/JS 不写业务逻辑；`QmlMediatorBridge` 仅限明确允许的系统级服务，业务 Topic 必须经 ViewModel 转发。
 
 ### Mediator 消息载荷类型优先级
 

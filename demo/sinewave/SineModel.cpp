@@ -61,7 +61,7 @@ void SineModel::SetupSubscriptions()
 }
 
 // ============================================================
-// 命令 handler（write-model：私有成员函数，首行 LOG_DEBUG）
+// 命令 handler（write-model：私有成员函数）
 // ============================================================
 
 void SineModel::handleStartCommand(const QVariant& value)
