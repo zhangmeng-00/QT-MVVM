@@ -186,7 +186,7 @@ if(MEDIATOR_ENABLE_QML)
             ${CMAKE_SOURCE_DIR}/core/mediator
             ${CMAKE_SOURCE_DIR}/core/policy
             ${CMAKE_SOURCE_DIR}/core/viewmodel
-            ${CMAKE_SOURCE_DIR}/ext/qml
+            ${CMAKE_SOURCE_DIR}/core/qml
     )
 
     target_link_libraries(SineViewEventIdsQmlTests

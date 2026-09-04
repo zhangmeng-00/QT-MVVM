@@ -79,7 +79,7 @@ description: "Use when auditing and refactoring an existing Qt/C++ project into 
 ### 阶段划分
 
 1. **建立 QML 基础设施**：
-   - CMake 目标加入 `Qt5::Qml` / `Qt5::Quick`（或 Qt6 对应模块），打开 `MEDIATOR_ENABLE_QML` 选项，引入 `ext/qml` 的 MediatorQml 库。
+   - CMake 目标加入 `Qt5::Qml` / `Qt5::Quick`（或 Qt6 对应模块），打开 `MEDIATOR_ENABLE_QML` 选项，引入 `core/qml` 的 MediatorQml 库。
    - 对要暴露给 QML 的 ViewModel 使用 `MEDIATOR_REGISTER_QML_VIEWMODEL(ClassName, Uri, Major, Minor, QmlName)` 宏注册为 QML 类型。
 
 2. **选一个页面做试点**：

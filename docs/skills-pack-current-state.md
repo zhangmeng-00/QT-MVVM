@@ -35,8 +35,8 @@ dist/mvvm-skills-pack/skills/
 ```
 
 **附模板资产**：`core/create-mvvm-project/assets/` 下现有两个模板变体：
-- `framework-template/`（Widgets：QApplication + ext/binding）
-- `framework-template-qml/`（QML：QGuiApplication + ext/qml，不含 binding）
+- `framework-template/`（Widgets：QApplication + core/binding）
+- `framework-template-qml/`（QML：QGuiApplication + core/qml，不含 binding）
 
 ---
 

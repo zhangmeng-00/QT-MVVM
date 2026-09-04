@@ -1,5 +1,22 @@
 ﻿# 修改日志
 
+## 2026-09-03（将可选模块并入 core）
+
+### 变更范围
+- 将 Binding、LoggingCore、LoggingUi 和 QML 从物理目录 `ext/` 迁移到 `core/`，保留原有可选 target 与门控。
+- 同步两套项目模板、演示/测试、模板同步校验器、相关 Skills、说明文档和发布 ZIP。
+
+### 主要修改
+- `core/binding/`、`core/logging/`、`core/logging-ui/`、`core/qml/` — 承接原 `ext/*` 模块。
+- 根 `CMakeLists.txt` — 按 `MediatorCore` → `MediatorRuntime` → 可选模块顺序构建，不再进入 `ext/`。
+- `core/MediatorCoreConfig.cmake.in`、各模块 `CMakeLists.txt` — 统一安装导出 `Mediator::*` targets，补齐头文件和 Qt 依赖。
+- `tests/InstallTreeConsumerTest.py` — 新增安装树外部消费者验证。
+
+### 验证
+- Widgets/QML 模板内容同步均为 0 个内容差异，生成项目 Demo 均成功构建。
+- 完整可选模块构建通过；CTest 9/9 通过；安装树消费者配置、编译并链接通过。
+- 发布 ZIP 已重建，不包含 `ext/`、Modbus、构建产物或缓存文件。
+
 ## 2026-08-25（增加 DeepSeek Harness 技能包安装器）
 
 ### 变更范围

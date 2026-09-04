@@ -117,6 +117,41 @@ class CreateProjectScriptTests(unittest.TestCase):
         cmake_text = cmake_path.read_text(encoding="utf-8-sig")
         self.assertIn("REQUIRED COMPONENTS Gui Qml Quick", cmake_text)
 
+    def test_generated_templates_keep_optional_modules_under_core(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            variants = (
+                ("widgets", ["--include-demo"]),
+                ("qml", ["--include-demo", "--qml"]),
+            )
+            for name, extra_args in variants:
+                target = tmp_path / name
+                subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT_PATH),
+                        "--name",
+                        name,
+                        "--target",
+                        str(target),
+                        *extra_args,
+                    ],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+
+                self.assertFalse((target / "ext").exists(), name)
+                root_cmake = (target / "CMakeLists.txt").read_text(encoding="utf-8")
+                self.assertNotIn("add_subdirectory(ext)", root_cmake, name)
+                self.assertTrue((target / "core").is_dir(), name)
+                self.assertTrue((target / "core" / "logging").is_dir(), name)
+                if name == "widgets":
+                    self.assertTrue((target / "core" / "binding").is_dir(), name)
+                    self.assertTrue((target / "core" / "logging-ui").is_dir(), name)
+                else:
+                    self.assertTrue((target / "core" / "qml").is_dir(), name)
+
 
 if __name__ == "__main__":
     unittest.main()

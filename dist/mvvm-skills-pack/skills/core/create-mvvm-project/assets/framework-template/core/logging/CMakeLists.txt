@@ -14,4 +14,7 @@ target_link_libraries(MediatorLoggingCore PUBLIC MediatorCore Qt${QT_VERSION_MAJ
 target_compile_features(MediatorLoggingCore PUBLIC cxx_std_17)
 
 install(FILES LogEntry.h Logger.h DESTINATION include/MediatorLoggingCore)
-install(TARGETS MediatorLoggingCore ARCHIVE DESTINATION lib)
+install(TARGETS MediatorLoggingCore EXPORT MediatorCoreTargets
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+)

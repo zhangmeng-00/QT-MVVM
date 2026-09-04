@@ -4,7 +4,7 @@
 # 与 Widgets 模板 demo 的差异：
 #   - 移除 C++ View（SineView.cpp/.h），改为声明式 SineView.qml（qml.qrc 别名 qrc:/main.qml）。
 #   - 不链接 MediatorBinding / Qt5::Widgets；默认不依赖日志扩展。
-#   - 新增 MediatorQml（ext/qml）+ Qt5::Qml / Qt5::Quick 链接。
+#   - 新增 MediatorQml（core/qml）+ Qt5::Qml / Qt5::Quick 链接。
 #   - SineViewEventIds（C++ 常量单源）与 SineViewEventIdsQml（QML 单例）随 demo 一起构建。
 
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Charts)
@@ -35,7 +35,7 @@ target_include_directories(SinewaveDemo
         ${CMAKE_SOURCE_DIR}/core/policy
         ${CMAKE_SOURCE_DIR}/core/viewmodel
         ${CMAKE_SOURCE_DIR}/app
-        ${CMAKE_SOURCE_DIR}/ext/qml
+        ${CMAKE_SOURCE_DIR}/core/qml
 )
 
 target_link_libraries(SinewaveDemo

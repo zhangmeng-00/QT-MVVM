@@ -10,7 +10,9 @@ add_library(MediatorBinding STATIC
 )
 
 target_include_directories(MediatorBinding
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+        $<INSTALL_INTERFACE:include/MediatorBinding>
 )
 
 target_link_libraries(MediatorBinding
@@ -20,3 +22,9 @@ target_link_libraries(MediatorBinding
 )
 
 target_compile_features(MediatorBinding PUBLIC cxx_std_17)
+
+install(FILES Binding.h BindingHelper.h DESTINATION include/MediatorBinding)
+install(TARGETS MediatorBinding EXPORT MediatorCoreTargets
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+)

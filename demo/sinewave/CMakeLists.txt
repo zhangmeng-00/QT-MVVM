@@ -24,7 +24,7 @@ target_include_directories(SinewaveDemo
         ${CMAKE_SOURCE_DIR}/core/model
         ${CMAKE_SOURCE_DIR}/core/policy
         ${CMAKE_SOURCE_DIR}/core/viewmodel
-        ${CMAKE_SOURCE_DIR}/ext/binding
+        ${CMAKE_SOURCE_DIR}/core/binding
         ${CMAKE_SOURCE_DIR}/app
 )
 
@@ -45,7 +45,7 @@ target_compile_features(SinewaveDemo PRIVATE cxx_std_17)
 # 由顶层 MEDIATOR_ENABLE_QML 门控（默认 OFF），不影响现有 Widgets demo。
 # 依赖：Qt5::Qml/Quick + QtCharts QML 模块（qtchartsqml2）。
 # 说明：Qt5Charts C++ 模块已在文件头部无条件 find_package；
-#       此处仅补充 Qml/Quick 组件（ext/qml 已门控内引入，可传递拿到）。
+#       此处仅补充 Qml/Quick 组件（core/qml 已门控内引入，可传递拿到）。
 # ============================================================
 if(MEDIATOR_ENABLE_QML)
     add_executable(SinewaveQmlDemo
@@ -73,7 +73,7 @@ if(MEDIATOR_ENABLE_QML)
             ${CMAKE_SOURCE_DIR}/core/model
             ${CMAKE_SOURCE_DIR}/core/policy
             ${CMAKE_SOURCE_DIR}/core/viewmodel
-            ${CMAKE_SOURCE_DIR}/ext/qml
+            ${CMAKE_SOURCE_DIR}/core/qml
             ${CMAKE_SOURCE_DIR}/app
     )
 
@@ -127,8 +127,8 @@ if(MEDIATOR_ENABLE_QML)
             ${CMAKE_SOURCE_DIR}/core/model
             ${CMAKE_SOURCE_DIR}/core/policy
             ${CMAKE_SOURCE_DIR}/core/viewmodel
-            ${CMAKE_SOURCE_DIR}/ext/binding
-            ${CMAKE_SOURCE_DIR}/ext/qml
+            ${CMAKE_SOURCE_DIR}/core/binding
+            ${CMAKE_SOURCE_DIR}/core/qml
             ${CMAKE_SOURCE_DIR}/app
     )
 

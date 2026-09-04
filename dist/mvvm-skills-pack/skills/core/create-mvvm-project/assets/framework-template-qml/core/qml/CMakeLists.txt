@@ -17,7 +17,9 @@ set(MEDIATOR_QML_SOURCES
 add_library(MediatorQml STATIC ${MEDIATOR_QML_SOURCES})
 
 target_include_directories(MediatorQml
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+        $<INSTALL_INTERFACE:include/MediatorQml>
 )
 
 # Bridge 依赖 AppContext(MediatorRuntime) 提供应用上下文，故 PUBLIC 传递
@@ -29,3 +31,11 @@ target_link_libraries(MediatorQml
 )
 
 target_compile_features(MediatorQml PUBLIC cxx_std_17)
+
+install(FILES QmlViewModelRegistration.h QmlMediatorBridge.h
+    DESTINATION include/MediatorQml
+)
+install(TARGETS MediatorQml EXPORT MediatorCoreTargets
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+)

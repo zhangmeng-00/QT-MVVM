@@ -173,7 +173,7 @@ $design-mvvm-framework
 $create-mvvm-project --qml
 ```
 
-QML 变体模板为 `assets/framework-template-qml/`（`QGuiApplication` + `QQmlApplicationEngine`，ViewModel 经 `qmlRegisterType` 暴露，不含 `ext/binding/`，日志持久化依赖 Qt Qml / Quick / Sql）。创建完成后再使用：
+QML 变体模板为 `assets/framework-template-qml/`（`QGuiApplication` + `QQmlApplicationEngine`，ViewModel 经 `qmlRegisterType` 暴露，不含 `core/binding/`，日志持久化依赖 Qt Qml / Quick / Sql）。创建完成后再使用：
 
 ```text
 $design-mvvm-framework

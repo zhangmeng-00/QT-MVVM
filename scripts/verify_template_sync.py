@@ -6,7 +6,7 @@ verify_template_sync.py — 校验工作区源码与 framework-template 模板�
 
 模块职责
 --------
-1. 对比工作区核心目录（core/、app/、ext/、model/）与框架模板（默认
+1. 对比工作区核心目录（core/、app/）与框架模板（默认
    dist/mvvm-skills-pack/skills/core/create-mvvm-project/assets/framework-template/）
    的对应子目录；
 2. 逐文件分类差异：完全一致 / 仅 EOL·BOM·行尾空白 / 内容差异 / 仅一侧存在；
@@ -30,7 +30,7 @@ verify_template_sync.py — 校验工作区源码与 framework-template 模板�
 
 默认比较范围
 ------------
-仅 core/、app/、ext/、model/ 四个子目录（相对比较根）。
+仅 core/、app/ 两个子目录（相对比较根）。
 仓库根级文件（CMakeLists.txt、CMakePresets.json、README.md 等）、demo/、
 tests/ 均不在默认范围——根级 CMakeLists.txt 存在文档化的 ARCH 差异，
 demo/tests 属于项目专属骨架，刻意不纳入校验。
@@ -39,19 +39,17 @@ QML 变体说明
 ------------
 脚本默认只对比 framework-template（Widgets 变体）。若以
 --template .../framework-template-qml 传入 QML 变体，脚本按目录名自动
-切换内置 allowlist 到"QML 变体差异集"（ext/binding、ext/logging 等
+切换内置 allowlist 到"QML 变体差异集"（core/binding、core/logging-ui 等
 Widgets 专属扩展为 QML 变体的刻意排除项），避免误报。对比 QML 变体时
 如需额外豁免，可再用 --allowlist 追加。
 
 内置默认 allowlist（有意差异）
 ------------------------------
-- ext/qml/** ：QML 桥接扩展，归属 framework-template-qml 变体；
+- core/qml/** ：QML 桥接扩展，归属 framework-template-qml 变体；
   Widgets 模板刻意不含。
-- ext/CMakeLists.txt ：工作区版本含 MEDIATOR_ENABLE_QML 门控（引用
-  ext/qml 子目录），Widgets 模板刻意采用无 QML 门控的版本。
 - build/、dist/、outputs/、docs/、.git/、.codegraph/、.omo/ 等仓库根级
   运行时产物（默认比较范围外，防御性列出，防止比较范围扩大时误报）。
-QML 变体下自动追加：ext/binding/**、ext/logging/**、ext/CMakeLists.txt。
+QML 变体下自动追加：core/binding/**、core/logging-ui/**。
 
 依赖：纯 Python 3 标准库，无第三方依赖；不硬编码绝对路径
 （仓库内路径均由脚本自身位置推导）。
@@ -81,11 +79,11 @@ DEFAULT_TEMPLATE = os.path.join(
 )
 
 # 参与同步校验的工作区核心子目录（相对比较根；与任务约定一致）
-DEFAULT_SUBDIRS = ("core", "app", "ext", "model")
+DEFAULT_SUBDIRS = ("core", "app")
 
 # ---------------------------------------------------------------------------
 # 内置默认 allowlist（有意差异）
-# 路径模式相对"比较根"书写（即 core/app/ext/model 所在目录），
+# 路径模式相对"比较根"书写（即 core/app 所在目录），
 # 支持 fnmatch glob：`**` 匹配任意层级，`dir/**` 亦覆盖 dir 本身。
 # ---------------------------------------------------------------------------
 DEFAULT_ALLOWLIST = [
@@ -93,11 +91,9 @@ DEFAULT_ALLOWLIST = [
     "build/**", "dist/**", "outputs/**", "docs/**",
     ".git/**", ".codegraph/**", ".omo/**",
     # framework-template（Widgets 变体）刻意排除：
-    #   ext/qml —— QML 桥接扩展，归属 framework-template-qml 变体；
-    #   ext/CMakeLists.txt —— 工作区版含 MEDIATOR_ENABLE_QML 门控（引用
-    #     ext/qml 子目录），Widgets 模板刻意采用无 QML 门控的版本。
-    "ext/qml/**",
-    "ext/CMakeLists.txt",
+    #   core/qml —— QML 桥接扩展，归属 framework-template-qml 变体；
+    #   Widgets 模板刻意不含。
+    "core/qml/**",
 ]
 
 # QML 变体（--template 指向 framework-template-qml 时自动启用）：
@@ -105,9 +101,8 @@ DEFAULT_ALLOWLIST = [
 QML_VARIANT_ALLOWLIST = [
     "build/**", "dist/**", "outputs/**", "docs/**",
     ".git/**", ".codegraph/**", ".omo/**",
-    "ext/binding/**",
-    "ext/logging/**",
-    "ext/CMakeLists.txt",
+    "core/binding/**",
+    "core/logging-ui/**",
 ]
 
 
@@ -351,14 +346,14 @@ def parse_args(argv):
     """解析命令行参数。"""
     p = argparse.ArgumentParser(
         prog="verify_template_sync.py",
-        description="校验工作区源码（core/app/ext/model）与 framework-template "
+        description="校验工作区源码（core/app）与 framework-template "
                     "模板的同步，防止源码改动未同步到模板。",
     )
     p.add_argument("--template", default=DEFAULT_TEMPLATE, metavar="DIR",
                    help="模板目录（默认：<仓库>/dist/mvvm-skills-pack/skills/core/"
                         "create-mvvm-project/assets/framework-template）")
     p.add_argument("--compare-root", default=REPO_ROOT, metavar="DIR",
-                   help="工作区比较根目录（默认：仓库根），其下 core/app/ext/model "
+                   help="工作区比较根目录（默认：仓库根），其下 core/app "
                         "参与比较")
     p.add_argument("--strict", action="store_true",
                    help="严格模式：仅 EOL/BOM 差异也返回退出码 1")

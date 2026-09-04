@@ -10,7 +10,7 @@ description: "Use when creating a new Qt/C++ MVVM project from the bundled Widge
 从本 skill 的 `assets/framework-template/` 复制当前 Qt/C++ MVVM 框架骨架，创建新的项目。
 只负责项目骨架创建，不负责功能设计、Model/ViewModel/View 编写、Policy 选择或 tag 契约设计。
 
-不要把 `MediatorCore`、`MediatorRuntime`、`MediatorBinding` 写成用户需求中的顶层框架概念。若模板的 CMake 中存在这些 target，它们只是当前模板内部构建目标；对外说明统一使用“当前 Qt/C++ MVVM 框架模板”或按实际目录 `core/`、`app/`、`ext/binding/` 描述。
+不要把 `MediatorCore`、`MediatorRuntime`、`MediatorBinding` 写成用户需求中的顶层框架概念。若模板的 CMake 中存在这些 target，它们只是当前模板内部构建目标；对外说明统一使用“当前 Qt/C++ MVVM 框架模板”或按实际目录 `core/`、`app/` 描述。
 
 ## 使用流程
 

@@ -44,6 +44,11 @@ target_include_directories(MediatorCore
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/policy>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/viewmodel>
         $<INSTALL_INTERFACE:include/MediatorCore>
+        $<INSTALL_INTERFACE:include/MediatorCore/actor>
+        $<INSTALL_INTERFACE:include/MediatorCore/mediator>
+        $<INSTALL_INTERFACE:include/MediatorCore/model>
+        $<INSTALL_INTERFACE:include/MediatorCore/policy>
+        $<INSTALL_INTERFACE:include/MediatorCore/viewmodel>
 )
 
 target_link_libraries(MediatorCore
@@ -57,13 +62,12 @@ add_library(MediatorCore::MediatorCore ALIAS MediatorCore)
 
 # ========== install commands ==========
 
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/
-    DESTINATION include/MediatorCore
-    FILES_MATCHING PATTERN "*.h"
-    PATTERN "CMakeLists.txt" EXCLUDE
-    PATTERN "*.cpp" EXCLUDE
-    PATTERN "build" EXCLUDE
-)
+foreach(_mediator_core_include_dir actor mediator model policy viewmodel)
+    install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/${_mediator_core_include_dir}/
+        DESTINATION include/MediatorCore/${_mediator_core_include_dir}
+        FILES_MATCHING PATTERN "*.h"
+    )
+endforeach()
 
 install(TARGETS MediatorCore EXPORT MediatorCoreTargets
     ARCHIVE DESTINATION lib
@@ -72,6 +76,25 @@ install(TARGETS MediatorCore EXPORT MediatorCoreTargets
 install(EXPORT MediatorCoreTargets NAMESPACE Mediator:: DESTINATION lib/cmake/MediatorCore)
 
 include(CMakePackageConfigHelpers)
+
+set(MEDIATOR_CORE_FIND_DEPENDENCIES
+    "find_dependency(Qt${QT_VERSION_MAJOR} COMPONENTS Core)"
+)
+if(MEDIATOR_BINDING_EFFECTIVE OR MEDIATOR_ENABLE_LOGGING_UI)
+    string(APPEND MEDIATOR_CORE_FIND_DEPENDENCIES
+        "\nfind_dependency(Qt${QT_VERSION_MAJOR} COMPONENTS Widgets)"
+    )
+endif()
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    string(APPEND MEDIATOR_CORE_FIND_DEPENDENCIES
+        "\nfind_dependency(Qt${QT_VERSION_MAJOR} COMPONENTS Sql)"
+    )
+endif()
+if(MEDIATOR_ENABLE_QML)
+    string(APPEND MEDIATOR_CORE_FIND_DEPENDENCIES
+        "\nfind_dependency(Qt${QT_VERSION_MAJOR} COMPONENTS Qml Quick)"
+    )
+endif()
 
 configure_package_config_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/MediatorCoreConfig.cmake.in

@@ -179,7 +179,7 @@ void MainViewModel::setStatus(const QString& status)
 
 ### 注册：main.cpp 中调用注册宏
 
-Qt5.15 下 QML 类型注册的唯一正确方式是运行时显式 `qmlRegisterType<T>()`。框架在 `ext/qml/QmlViewModelRegistration.h` 提供了薄封装宏 `MEDIATOR_REGISTER_QML_VIEWMODEL(ClassName, Uri, Major, Minor, QmlName)`，在 `main.cpp` 中调用，且必须早于 `QQmlApplicationEngine::load()`：
+Qt5.15 下 QML 类型注册的唯一正确方式是运行时显式 `qmlRegisterType<T>()`。框架在 `core/qml/QmlViewModelRegistration.h` 提供了薄封装宏 `MEDIATOR_REGISTER_QML_VIEWMODEL(ClassName, Uri, Major, Minor, QmlName)`，在 `main.cpp` 中调用，且必须早于 `QQmlApplicationEngine::load()`：
 
 ```cpp
 // main.cpp —— 必须在 QQmlApplicationEngine::load() 之前调用

@@ -1,5 +1,7 @@
 @PACKAGE_INIT@
 
+include(CMakeFindDependencyMacro)
+@MEDIATOR_CORE_FIND_DEPENDENCIES@
 include("${CMAKE_CURRENT_LIST_DIR}/MediatorCoreTargets.cmake")
 
 check_required_components(MediatorCore)

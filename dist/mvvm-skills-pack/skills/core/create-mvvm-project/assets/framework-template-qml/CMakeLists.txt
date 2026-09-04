@@ -47,7 +47,7 @@ endif()
 option(MEDIATOR_BUILD_TESTS "Build Mediator tests" OFF)
 
 # QML 支持门控：默认 OFF，保证现有 Widgets 构建零依赖 Qml/Quick。
-# 开启后才会 find_package(Qt5::Qml/Quick) 并构建 ext/qml 模块。
+# 开启后才会 find_package(Qt5::Qml/Quick) 并构建 core/qml 模块。
 option(MEDIATOR_ENABLE_QML "Enable QML support (Qt Quick bindings)" ON)
 option(MEDIATOR_ENABLE_BINDING "Enable Qt Widgets property binding" OFF)
 option(MEDIATOR_ENABLE_LOGGING_CORE "Enable structured logging service" OFF)
@@ -79,7 +79,19 @@ endif()
 
 add_subdirectory(core)       # MediatorCore - pure message framework
 add_subdirectory(app)        # MediatorRuntime - application runtime
-add_subdirectory(ext)        # MediatorQml and optional logging extensions
+if(MEDIATOR_BINDING_EFFECTIVE)
+    add_subdirectory(core/binding)
+endif()
+if(MEDIATOR_LOGGING_CORE_EFFECTIVE)
+    add_subdirectory(core/logging)
+endif()
+if(MEDIATOR_ENABLE_LOGGING_UI)
+    add_subdirectory(core/logging-ui)
+endif()
+if(MEDIATOR_ENABLE_QML)
+    set(CMAKE_FIND_PACKAGE_TARGETS_GLOBAL ON)
+    add_subdirectory(core/qml)
+endif()
 if(MEDIATOR_BUILD_DEMOS)
     add_subdirectory(demo)   # Demo programs（依赖 Qt5::Charts）
 endif()

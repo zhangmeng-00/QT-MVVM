@@ -717,3 +717,18 @@
 - 四个新生成的 x86 Debug 项目均配置并构建通过：Widgets 无日志、Widgets+LoggingCore、Widgets+LoggingUi、QML+LoggingCore。
 - 无日志 Widgets 生成项目 CTest 2/2 通过：TopicPolicyTests、SinewaveDemoTests。
 - 本机顶层 21 个 core/governance skills 与发布包 SKILL.md 哈希一致；嵌套旧副本及 4 个误生成同名子目录因安全策略未删除。
+
+## 当前任务（将可选 ext 模块并入 core）
+- [x] 将 `ext/binding`、`ext/logging-core`、`ext/logging`、`ext/qml` 迁移为 `core/binding`、`core/logging`、`core/logging-ui`、`core/qml`
+- [x] 移除根与两套模板的 `ext/` 构建入口，保留 Binding、LoggingCore、LoggingUi、Qml target 名称及独立门控
+- [x] 将 AppContext 与全部可选模块加入统一 `MediatorCoreTargets` 安装导出，并补齐安装头文件与 Qt 依赖
+- [x] 同步模板、演示、测试、模板同步校验器和相关 Skills/说明路径
+- [x] 同步本机顶层及已存在重复安装副本中的受影响 Skills 路径
+- [x] 新增安装树消费者测试，实际消费全部 `Mediator::*` 导出目标
+- [x] 生成并构建 Widgets/QML 模板项目，完整可选模块 CTest 9/9 通过
+
+## 评审（将可选 ext 模块并入 core）
+- 目录迁移后源码根不再包含有效 `ext/` 目录或 `add_subdirectory(ext)`；QML 依赖在顶层门控中加载，保证 Runtime 先于 MediatorQml 定义。
+- `verify_template_sync.py` 的 Widgets 与 QML 变体均为 0 个内容差异；脚手架回归 7/7，skills 结构校验 15 通过、0 失败、1 个不可分类片段跳过。
+- 源码完整可选矩阵（Binding、LoggingCore、LoggingUi、Qml）配置/构建通过；CTest 9/9 通过；安装树消费者配置、编译并链接通过。
+- 两套生成模板均实际配置并构建 Demo 通过。安装验证期间 MSBuild 仅报告临时目录增量构建警告，不影响结果。

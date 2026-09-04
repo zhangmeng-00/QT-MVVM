@@ -13,13 +13,13 @@
 本次 QML 扩展项目围绕两个目标展开：
 
 1. **P0 修复**：消除 MVVM Skills 包中的契约破坏问题（write-viewmodel 残留 `Enqueue/RegisterHandlers`、`ModelBootstrapper` 残留、sticky replay 语义错误），保证既有 Widgets 路径可用。
-2. **QML 扩展**：在框架层（`ext/qml`）与 Skills 层（write-qml-view、design-qml-binding、write-qml-style 等）为 QML 视图路径提供一等支持，并以 demo 冒烟验证闭环。
+2. **QML 扩展**：在框架层（`core/qml`）与 Skills 层（write-qml-view、design-qml-binding、write-qml-style 等）为 QML 视图路径提供一等支持，并以 demo 冒烟验证闭环。
 
 ### 1.2 范围
 
 | 维度 | 范围 |
 |------|------|
-| 框架代码 | `ext/qml/QmlViewModelRegistration.h`、`ext/qml/QmlMediatorBridge.h`、`LogListTableModel`、`BaseViewModel` |
+| 框架代码 | `core/qml/QmlViewModelRegistration.h`、`core/qml/QmlMediatorBridge.h`、`LogListTableModel`、`BaseViewModel` |
 | Skills | 新增 3 个（write-qml-view、design-qml-binding、write-qml-style）、修改 6 个（create-mvvm-project、refactor-to-mvvm-project、design-mvvm-framework、write-viewmodel、write-app-bootstrapper、project-mvvm-contract）、新增模板变体 framework-template-qml |
 | Demo | SineView.qml（QML 单视图）、main_dual.cpp（QWidget + QQuickWidget 双视图） |
 | 构建门控 | `MEDIATOR_ENABLE_QML`（OFF 零影响 / ON 构建 MediatorQml） |

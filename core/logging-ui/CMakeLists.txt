@@ -14,7 +14,9 @@ add_library(MediatorLoggingUi STATIC
 )
 
 target_include_directories(MediatorLoggingUi
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+        $<INSTALL_INTERFACE:include/MediatorLoggingUi>
 )
 
 target_link_libraries(MediatorLoggingUi
@@ -28,3 +30,11 @@ target_link_libraries(MediatorLoggingUi
 )
 
 target_compile_features(MediatorLoggingUi PUBLIC cxx_std_17)
+
+install(FILES LogModel.h LogListViewModel.h LogListView.h
+    DESTINATION include/MediatorLoggingUi
+)
+install(TARGETS MediatorLoggingUi EXPORT MediatorCoreTargets
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+)

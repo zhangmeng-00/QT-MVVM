@@ -63,7 +63,8 @@ DEFAULT_SKILLS_DIR = os.path.join(REPO_ROOT, "dist", "mvvm-skills-pack", "skills
 # 框架头文件所在目录（相对仓库根），用于 -I 与预包含
 DEFAULT_FRAMEWORK_DIRS = [
     "core", "core/actor", "core/mediator", "core/model", "core/policy",
-    "core/viewmodel", "app", "app/log", "ext/binding", "ext/logging",
+    "core/viewmodel", "core/logging", "core/logging-ui", "core/binding",
+    "core/qml", "app",
 ]
 
 # 预包含头文件的推荐顺序（先依赖无关者，后依赖他人者；每个头文件自带
@@ -436,7 +437,7 @@ def framework_headers():
     """
     收集要强制预包含的框架头文件（绝对路径列表，去重）：
       1. FRAMEWORK_PREINCLUDE_ORDER 中在框架目录内存在的头文件（保序）
-      2. core/、app/log/、ext/binding/ 下其余头文件（字母序，兜底）
+      2. core/、app/ 下其余头文件（字母序，兜底）
     """
     ordered, seen = [], set()
     for rel in FRAMEWORK_PREINCLUDE_ORDER:
@@ -446,7 +447,7 @@ def framework_headers():
                 seen.add(p)
                 ordered.append(p)
                 break
-    for pattern in ("core/**/*.h", "app/log/*.h", "ext/binding/*.h"):
+    for pattern in ("core/**/*.h", "app/*.h"):
         for p in sorted(glob.glob(os.path.join(REPO_ROOT, pattern), recursive=True)):
             if p not in seen:
                 seen.add(p)
