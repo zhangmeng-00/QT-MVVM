@@ -1,5 +1,15 @@
 # TODO
 
+## 长期追踪入口（2026-09-17 起）
+
+- 总台账与规则：[长期追踪计划](superpowers/plans/2026-09-17-framework-traceability.md)。
+- 当前批次：[CHG-20260917-001](tracking/changes/CHG-20260917-001.md)，关联 FW-000；仅文档，状态以总台账为准。
+- [x] FW-000：建立任务编号、变更记录和分阶段路线；2026-10-23 追加必要性与收益规则，已获基线提交授权，提交前复验。
+- [ ] FW-020：建立最小可信测试入口。验证：BootstrapTests 实际被发现，正确 Qt 环境下定向测试执行，失败如实登记。
+- [ ] FW-005：修复可选模块构建矩阵。验证：Core-only、Binding-only、QML-only 等独立配置构建。
+- 后续按总台账阶段 C～G 推进，每批先建 CHG；不在本文件重复维护全部任务状态。
+- 下方历史勾选原样保留，只代表历史记录；涉及长期任务时按当前源码与证据重新验收。
+
 ## 当前任务（核心边界与可选日志拆分）
 - [x] 日志关闭时 Core/Runtime/核心测试/Sinewave Widgets Demo 可构建。
 - [x] LoggingCore-only 与 LoggingUi 自动启用 Core 的配置可构建。
