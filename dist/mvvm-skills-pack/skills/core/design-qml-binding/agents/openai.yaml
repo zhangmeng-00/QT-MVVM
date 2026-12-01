@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design QML Binding"
+  short_description: "Choose QML binding patterns"
+  default_prompt: "Use $design-qml-binding to choose the simplest QML binding pattern (declarative binding, Connections, C++ ViewModel, or QmlMediatorBridge for system services only), honoring the BaseViewModel virtual-method event contract, C++-single-source EventIds singleton, and payload type rules."

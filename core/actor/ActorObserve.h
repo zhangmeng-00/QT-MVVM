@@ -27,18 +27,10 @@ protected:
     /*
      * Topic → ActorObserve 的入口
      * 可能运行在 Mediator 线程
+     * 重写 handleData 以实现跨线程投递到 ObserveData
      */
     void handleData(const QString& tag,
-                        const QVariant& value) override;
-    // 业务实现只能写在这里
-    virtual void ObserveData(const QString& tag,
-                             const QVariant& value) = 0;
-protected slots:
-    /*
-     * Mailbox（Qt 事件循环保证串行）
-     */
-    void onActorInvoke(QString tag,
-                       QVariant value);
+                    const QVariant& value) override;
 
 private:
     // 单独线程（如果使用）

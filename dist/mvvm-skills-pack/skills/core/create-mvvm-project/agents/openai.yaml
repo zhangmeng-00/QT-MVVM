@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create MVVM Project"
+  short_description: "Create Qt/C++ MVVM projects from template"
+  default_prompt: "Use $create-mvvm-project to create a new Qt/C++ MVVM project from the bundled framework template."

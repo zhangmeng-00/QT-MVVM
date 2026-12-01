@@ -1,0 +1,11 @@
+<!DOCTYPE RCC>
+<!--
+  qml.qrc —— QML 版 Sine Wave Demo 资源打包
+  由顶层 CMAKE_AUTORCC=ON 自动编译进 SinewaveQmlDemo 可执行文件，
+  main_qml.cpp 通过 qrc:/qml/SineView.qml 加载。
+-->
+<RCC>
+    <qresource prefix="/qml">
+        <file>SineView.qml</file>
+    </qresource>
+</RCC>

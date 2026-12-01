@@ -23,6 +23,13 @@ void Observe::Unsubscribe(const QString& tag)
     emit RequestUnsubscribe(this, tag);
 }
 
+void Observe::Unsubscribe(const QString& tag, const QVariant& value)
+{
+    qDebug() << "[Observe] Unsubscribe request with value:" << this << tag
+             << "type:" << value.typeName();
+    emit RequestUnsubscribe(this, tag, value);
+}
+
 void Observe::Publish(const QString& tag, const QVariant& value)
 {
     emit RequestPublish(tag, value);

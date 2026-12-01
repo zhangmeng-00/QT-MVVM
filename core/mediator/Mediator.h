@@ -48,6 +48,13 @@ private slots:
     void OnUnsubscribe(Observe* obs, const QString& tag);
 
     /*
+     * OnUnsubscribe (带类型)
+     * --------------------------------------------------------
+     * 带 QVariant 类型信息的精确退订，按 typeName + tag 匹配
+     */
+    void OnUnsubscribe(Observe* obs, const QString& tag, const QVariant& value);
+
+    /*
      * OnPublish
      * --------------------------------------------------------
      * 处理发布请求

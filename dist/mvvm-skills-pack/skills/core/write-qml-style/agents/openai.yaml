@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write QML Style"
+  short_description: "Theme Qt Quick QML views"
+  default_prompt: "Use $write-qml-style to write or optimize QML theming with Material/Universal themes and Palette singletons, without defining EventIds or business event behavior."

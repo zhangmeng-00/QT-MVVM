@@ -58,8 +58,3 @@ void ActorObserve::handleData(const QString& tag, const QVariant& value)
         },
         Qt::QueuedConnection);
 }
-
-void ActorObserve::onActorInvoke(QString tag, QVariant value)
-{
-    ObserveData(tag, value);
-}

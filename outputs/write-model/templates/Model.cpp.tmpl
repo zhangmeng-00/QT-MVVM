@@ -1,0 +1,30 @@
+#include "${ModelName}.h"
+#include "AlwaysPolicy.h"
+#include "Logger.h"
+
+${ModelName}::${ModelName}(QObject* parent)
+    : BaseModel(parent)
+{
+}
+
+void ${ModelName}::initialize() {
+    SetupSubscriptions();
+}
+
+void ${ModelName}::shutdown() {
+    // 清理资源
+}
+
+void ${ModelName}::SetupSubscriptions() {
+    // 1. 订阅
+${subscriptions}
+
+    // 2. 注册 handler 表
+    RegisterHandlers({
+${handlers}
+    });
+}
+
+void ${ModelName}::ObserveData(const QString& tag, const QVariant& value) {
+    Enqueue(tag, value);
+}
