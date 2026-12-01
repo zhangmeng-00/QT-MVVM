@@ -14,13 +14,21 @@ get_filename_component(_test_qt_cmake_dir "${_test_qt_core_dir}" DIRECTORY)
 get_filename_component(_test_qt_lib_dir "${_test_qt_cmake_dir}" DIRECTORY)
 get_filename_component(_test_qt_root_dir "${_test_qt_lib_dir}" DIRECTORY)
 set(_test_qt_bin_dir "${_test_qt_root_dir}/bin")
+set(_test_qt_plugin_dir "${_test_qt_root_dir}/plugins")
+if(WIN32)
+    set(_test_path "${_test_qt_bin_dir};$ENV{PATH}")
+else()
+    set(_test_path "${_test_qt_bin_dir}:$ENV{PATH}")
+endif()
 
 add_test(
     NAME TopicPolicyTests
     COMMAND ${CMAKE_COMMAND} -E env
-        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+        "PATH=${_test_path}"
+        "QT_PLUGIN_PATH=${_test_qt_plugin_dir}"
         $<TARGET_FILE:TopicPolicyTests>
 )
+set_tests_properties(TopicPolicyTests PROPERTIES LABELS functional)
 
 add_executable(BaseViewModelTests
     BaseViewModelTests.cpp
@@ -45,9 +53,40 @@ target_link_libraries(BaseViewModelTests
 add_test(
     NAME BaseViewModelTests
     COMMAND ${CMAKE_COMMAND} -E env
-        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+        "PATH=${_test_path}"
+        "QT_PLUGIN_PATH=${_test_qt_plugin_dir}"
         $<TARGET_FILE:BaseViewModelTests>
 )
+set_tests_properties(BaseViewModelTests PROPERTIES LABELS functional)
+
+add_executable(BootstrapTests
+    BootstrapTests.cpp
+    ${CMAKE_SOURCE_DIR}/demo/sinewave/Bootstrap.h
+    ${CMAKE_SOURCE_DIR}/demo/sinewave/Bootstrap.cpp
+    ${CMAKE_SOURCE_DIR}/demo/sinewave/SineModel.h
+    ${CMAKE_SOURCE_DIR}/demo/sinewave/SineModel.cpp
+)
+
+target_include_directories(BootstrapTests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/demo/sinewave
+)
+
+target_link_libraries(BootstrapTests
+    PRIVATE
+        MediatorRuntime
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Test
+)
+
+add_test(
+    NAME BootstrapTests
+    COMMAND ${CMAKE_COMMAND} -E env
+        "PATH=${_test_path}"
+        "QT_PLUGIN_PATH=${_test_qt_plugin_dir}"
+        $<TARGET_FILE:BootstrapTests>
+)
+set_tests_properties(BootstrapTests PROPERTIES LABELS functional)
 
 add_executable(MediatorBenchmark
     MediatorBenchmark.cpp
@@ -62,9 +101,11 @@ target_link_libraries(MediatorBenchmark
 add_test(
     NAME MediatorBenchmark
     COMMAND ${CMAKE_COMMAND} -E env
-        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+        "PATH=${_test_path}"
+        "QT_PLUGIN_PATH=${_test_qt_plugin_dir}"
         $<TARGET_FILE:MediatorBenchmark>
 )
+set_tests_properties(MediatorBenchmark PROPERTIES LABELS benchmark)
 
 if(WIN32 AND TARGET MediatorBenchmark)
     find_program(QT_DEPLOY_TOOLS
@@ -84,7 +125,6 @@ if(WIN32 AND TARGET MediatorBenchmark)
     endif()
 endif()
 
-if(MEDIATOR_LOGGING_CORE_EFFECTIVE)
 add_executable(SinewaveDemoTests
     SinewaveDemoTests.cpp
     ${CMAKE_SOURCE_DIR}/demo/sinewave/SineModel.cpp
@@ -98,22 +138,29 @@ target_include_directories(SinewaveDemoTests
 target_link_libraries(SinewaveDemoTests
     PRIVATE
         MediatorCore
-        MediatorLoggingCore
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Test
 )
 add_test(
     NAME SinewaveDemoTests
     COMMAND ${CMAKE_COMMAND} -E env
-        "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+        "PATH=${_test_path}"
+        "QT_PLUGIN_PATH=${_test_qt_plugin_dir}"
         $<TARGET_FILE:SinewaveDemoTests>
 )
-endif()
+set_tests_properties(SinewaveDemoTests PROPERTIES LABELS functional)
 
 if(MEDIATOR_ENABLE_LOGGING_UI)
     add_executable(LogListViewModelTests LogListViewModelTests.cpp)
     target_link_libraries(LogListViewModelTests PRIVATE MediatorLoggingUi Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
-    add_test(NAME LogListViewModelTests COMMAND ${CMAKE_COMMAND} -E env "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}" $<TARGET_FILE:LogListViewModelTests>)
+    add_test(
+        NAME LogListViewModelTests
+        COMMAND ${CMAKE_COMMAND} -E env
+            "PATH=${_test_path}"
+            "QT_PLUGIN_PATH=${_test_qt_plugin_dir}"
+            $<TARGET_FILE:LogListViewModelTests>
+    )
+    set_tests_properties(LogListViewModelTests PROPERTIES LABELS functional)
 endif()
 
 # QmlMediatorBridgeTests 依赖 QML 门控：仅在 MEDIATOR_ENABLE_QML=ON 时构建，
@@ -134,9 +181,11 @@ if(MEDIATOR_ENABLE_QML)
     add_test(
         NAME QmlMediatorBridgeTests
         COMMAND ${CMAKE_COMMAND} -E env
-            "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+            "PATH=${_test_path}"
+            "QT_PLUGIN_PATH=${_test_qt_plugin_dir}"
             $<TARGET_FILE:QmlMediatorBridgeTests>
     )
+    set_tests_properties(QmlMediatorBridgeTests PROPERTIES LABELS functional)
 
     # QmlPerfBenchmark：QML 性能基准（独立可执行 bench，非断言型测试）
     # 对比 Widgets Binding / QML 声明式绑定 / QmlMediatorBridge 三通道。
@@ -159,10 +208,11 @@ if(MEDIATOR_ENABLE_QML)
     add_test(
         NAME QmlPerfBenchmark
         COMMAND ${CMAKE_COMMAND} -E env
-            "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+            "PATH=${_test_path}"
+            "QT_PLUGIN_PATH=${_test_qt_plugin_dir}"
             $<TARGET_FILE:QmlPerfBenchmark>
     )
-    set_tests_properties(QmlPerfBenchmark PROPERTIES TIMEOUT 900)
+    set_tests_properties(QmlPerfBenchmark PROPERTIES TIMEOUT 900 LABELS benchmark)
 
     # SineViewEventIdsQmlTests：验证 QML 桥接单例（SineViewEventIds）的每个
     # 只读属性与 C++ SineViewEventIds 常量单源一致（防双源漂移）。
@@ -202,9 +252,11 @@ if(MEDIATOR_ENABLE_QML)
     add_test(
         NAME SineViewEventIdsQmlTests
         COMMAND ${CMAKE_COMMAND} -E env
-            "PATH=${_test_qt_bin_dir}\\;$ENV{PATH}"
+            "PATH=${_test_path}"
+            "QT_PLUGIN_PATH=${_test_qt_plugin_dir}"
             $<TARGET_FILE:SineViewEventIdsQmlTests>
     )
+    set_tests_properties(SineViewEventIdsQmlTests PROPERTIES LABELS functional)
 endif()
 
 # 脚手架脚本回归：确认 CMakeLists 始终写成无 BOM UTF-8。
@@ -214,6 +266,7 @@ if(Python3_Interpreter_FOUND)
         NAME CreateProjectScriptTests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/CreateProjectScriptTests.py
     )
+    set_tests_properties(CreateProjectScriptTests PROPERTIES LABELS functional)
 endif()
 
 
