@@ -101,29 +101,35 @@ bool AppContext::RemoveComponent(QObject* component, const std::function<void()>
     auto found = std::find_if(m_components.begin(), m_components.end(),
                               [component](const auto& item) { return item.data() == component; });
     if (found == m_components.end()) return false;
-    m_components.erase(found);
+    // 先确认对象所属线程能接收关闭请求。已停止的外部线程由调用方恢复后重试。
+    QThread* const owner = component->thread();
+    if (!owner || !owner->isRunning()) return false;
     if (auto* obs = dynamic_cast<Observe*>(component)) {
         // 先让此前发布的消息到达组件队列，再等待已接收的工作完成。
-        onOwner(m_mediator, []() {});
-        onOwner(component, []() {});
+        if (!onOwner(m_mediator, []() {}) || !onOwner(component, []() {})) return false;
         DisconnectObserve(obs);
     }
     const auto destroy = [&]() {
         if (beforeDestroy) beforeDestroy();
         delete component;
     };
-    if (component->thread() == QThread::currentThread()) {
+    if (owner == QThread::currentThread()) {
+        // 同线程钩子可能再次尝试移除，进入钩子前先摘下记录。
+        m_components.erase(found);
         destroy();
         return true;
     }
     auto* actor = dynamic_cast<ActorObserve*>(component);
     QPointer<QThread> worker = actor ? actor->workerThread() : nullptr;
     QObject dispatcher;
-    dispatcher.moveToThread(component->thread());
-    onOwner(&dispatcher, [&]() {
+    dispatcher.moveToThread(owner);
+    const bool invoked = onOwner(&dispatcher, [&]() {
         destroy();
         dispatcher.moveToThread(thread());
     });
+    // 跨线程分派返回后确认析构已清空弱引用，未执行关闭时保留托管记录。
+    if (!invoked || !found->isNull()) return false;
+    m_components.erase(found);
     if (worker) {
         worker->wait();
         QCoreApplication::sendPostedEvents(worker, QEvent::DeferredDelete);

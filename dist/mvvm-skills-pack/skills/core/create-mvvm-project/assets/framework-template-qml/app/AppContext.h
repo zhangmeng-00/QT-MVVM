@@ -37,7 +37,8 @@ public:
      * 参数说明：
      *   - component：由 AddComponent() 创建的 QObject
      *
-     * 返回值：组件是否已在其所属线程安全销毁。
+     * 返回值：组件是否已在其所属线程安全销毁。所属线程已停止时返回 false，
+     * 保留托管关系，外部线程所有者恢复事件循环后可重试。调用期间须保持事件循环可用。
      */
     bool RemoveComponent(QObject* component);
     /* 关闭钩子在停止投递后、组件归属线程析构前执行。 */

@@ -1,72 +1,33 @@
 #include <QtTest/QtTest>
 
+#include "AppContext.h"
 #include "SineModel.h"
+#include "app/Tags.h"
 
-class TestableSineModel : public SineModel {
-    Q_OBJECT
-
-public:
-    explicit TestableSineModel(QObject* parent = nullptr, bool useSeparateThread = false)
-        : SineModel(parent, useSeparateThread)
-    {
-    }
-
-    /*
-     * 模拟 Mediator 已经完成订阅握手后的模型初始化。
-     *
-     * 副作用：触发 SineModel 注册命令 handler 与内部定时器。
-     */
-    void setupForTest()
-    {
-        SetupSubscriptions();
-    }
-
-    /*
-     * 直接投递订阅数据，避免测试依赖完整 AppContext/Mediator 线程。
-     *
-     * 参数说明：
-     *   - tag：命令主题
-     *   - value：命令值
-     */
-    void deliverCommand(const QString& tag, const QVariant& value)
-    {
-        ObserveData(tag, value);
-    }
-};
-
+/* 验证独立线程 Model 对启动命令的业务响应。 */
 class SinewaveDemoTests : public QObject {
     Q_OBJECT
 
 private slots:
-    /*
-     * SineModel 收到启动命令后应发布采样点。
-     *
-     * 约束：Demo 的 ViewModel 只消费 sine/point，不在 View 中计算波形。
-     */
+    /* 经真实线程收发启动命令，在测试线程检查发布值，最后由 Model 所属线程关闭计时器并析构。 */
     void sineModelPublishesPointsAfterStartCommand()
     {
-        TestableSineModel model(nullptr, true);
-        QSignalSpy publishSpy(&model, SIGNAL(RequestPublish(QString,QVariant)));
-        QVERIFY(publishSpy.isValid());
+        AppContext context;
+        auto* model = context.AddComponent<SineModel>(nullptr, true);
+        QVERIFY(model);
+        bool received = false;
+        Observe sender;
+        QVERIFY(context.ConnectObserve(&sender));
+        connect(model, &Observe::RequestPublish, &sender, [&](const QString& tag, const QVariant&) {
+            if (tag == SineTags::Point)
+                received = true;
+        }, Qt::QueuedConnection);
 
-        QVERIFY(QMetaObject::invokeMethod(
-            &model,
-            [&model]() {
-                model.setupForTest();
-            },
-            Qt::BlockingQueuedConnection));
-
-        model.OnDataReceived(QStringLiteral("sine/cmd/start"), QVariant(true));
-
-        QTRY_VERIFY_WITH_TIMEOUT(std::any_of(
-            publishSpy.cbegin(),
-            publishSpy.cend(),
-            [](const QList<QVariant>& arguments) {
-                return arguments.at(0).toString() == QStringLiteral("sine/point");
-            }), 250);
+        sender.Publish(SineTags::Start, true);
+        QTRY_VERIFY_WITH_TIMEOUT(received, 250);
+        QVERIFY(context.RemoveComponent(model, [model]() { model->shutdown(); }));
     }
 };
 
 QTEST_MAIN(SinewaveDemoTests)
-
 #include "SinewaveDemoTests.moc"

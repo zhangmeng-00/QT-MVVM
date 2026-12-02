@@ -42,7 +42,7 @@ target_include_directories(SinewaveDemoTests
 
 target_link_libraries(SinewaveDemoTests
     PRIVATE
-        MediatorCore
+        MediatorRuntime
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Test
 )

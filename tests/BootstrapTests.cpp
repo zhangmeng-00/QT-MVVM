@@ -53,6 +53,32 @@ class BootstrapTests : public QObject {
     Q_OBJECT
 
 private slots:
+    /* 停止外部线程后拒绝移除；线程所有者恢复事件循环后可用同一地址重试。 */
+    void stoppedOwnerRetainsComponentForRetry()
+    {
+        QThread owner;
+        AppContext context;
+        QPointer<QObject> component = context.AddComponent<QObject>();
+        QVERIFY(component);
+        component->setParent(nullptr);
+        component->moveToThread(&owner);
+        owner.start();
+        owner.quit();
+        QVERIFY(owner.wait(3000));
+        int closes = 0;
+        const auto close = [&]() { closes += QThread::currentThread() == &owner ? 1 : 10; };
+        QVERIFY(!context.RemoveComponent(component, close));
+        QVERIFY(component);
+        QCOMPARE(closes, 0);
+        owner.start();
+        const bool removed = context.RemoveComponent(component, close);
+        owner.quit();
+        QVERIFY(owner.wait(3000));
+        QVERIFY(removed);
+        QVERIFY(component.isNull());
+        QCOMPARE(closes, 1);
+    }
+
 #ifdef TEST_LOG_MODEL
     /* 两次安装同进程写同一临时库。通过独立读连接核对事务及释放后的连接集合。 */
     void logReinstallCommitsBothTransactions()
