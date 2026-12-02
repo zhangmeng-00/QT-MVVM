@@ -1,6 +1,7 @@
 #include "SineModel.h"
 
 #include "AlwaysPolicy.h"
+#include "app/Tags.h"
 
 #include <QDebug>
 #include <QtMath>
@@ -33,30 +34,27 @@ void SineModel::SetupSubscriptions()
     }
     m_subscriptionsConfigured = true;
 
-    Subscribe("sine/cmd/start", QVariant(false),
+    Subscribe(SineTags::Start, QVariant(false),
               std::make_shared<AlwaysPolicy>());
-    Subscribe("sine/cmd/stop", QVariant(false),
+    Subscribe(SineTags::Stop, QVariant(false),
               std::make_shared<AlwaysPolicy>());
-    Subscribe("sine/cmd/pause", QVariant(false),
+    Subscribe(SineTags::Pause, QVariant(false),
               std::make_shared<AlwaysPolicy>());
-    Subscribe("sine/cmd/frequency", QVariant(100.0),
+    Subscribe(SineTags::Frequency, QVariant(1.0),
               std::make_shared<AlwaysPolicy>());
-    Subscribe("sine/cmd/amplitude", QVariant(1.0),
+    Subscribe(SineTags::Amplitude, QVariant(1.0),
               std::make_shared<AlwaysPolicy>());
-    Subscribe("sine/cmd/phase", QVariant(0.0),
-              std::make_shared<AlwaysPolicy>());
-    Subscribe("sine/cmd/sampleCount", QVariant(100),
+    Subscribe(SineTags::Phase, QVariant(0.0),
               std::make_shared<AlwaysPolicy>());
 
     // 纯转发：lambda 只调用私有 handler，业务逻辑在 handler 内。
     RegisterHandlers({
-        {"sine/cmd/start",      [this](const QVariant& v) { handleStartCommand(v); }},
-        {"sine/cmd/stop",       [this](const QVariant& v) { handleStopCommand(v); }},
-        {"sine/cmd/pause",      [this](const QVariant& v) { handlePauseCommand(v); }},
-        {"sine/cmd/frequency",  [this](const QVariant& v) { handleFrequencyCommand(v); }},
-        {"sine/cmd/amplitude",  [this](const QVariant& v) { handleAmplitudeCommand(v); }},
-        {"sine/cmd/phase",      [this](const QVariant& v) { handlePhaseCommand(v); }},
-        {"sine/cmd/sampleCount",[this](const QVariant& v) { handleSampleCountCommand(v); }},
+        {SineTags::Start,      [this](const QVariant& v) { handleStartCommand(v); }},
+        {SineTags::Stop,       [this](const QVariant& v) { handleStopCommand(v); }},
+        {SineTags::Pause,      [this](const QVariant& v) { handlePauseCommand(v); }},
+        {SineTags::Frequency,  [this](const QVariant& v) { handleFrequencyCommand(v); }},
+        {SineTags::Amplitude,  [this](const QVariant& v) { handleAmplitudeCommand(v); }},
+        {SineTags::Phase,      [this](const QVariant& v) { handlePhaseCommand(v); }},
     });
 }
 
@@ -73,7 +71,7 @@ void SineModel::handleStartCommand(const QVariant& value)
     m_running = true;
     m_paused = false;
     startTimer();
-    Publish("sine/status", QVariant("running"));
+    Publish(SineTags::Status, QVariant("running"));
 
 }
 
@@ -87,26 +85,25 @@ void SineModel::handleStopCommand(const QVariant& value)
     m_paused = false;
     m_currentT = 0.0;
     stopTimer();
-    Publish("sine/status", QVariant("stopped"));
+    Publish(SineTags::Status, QVariant("stopped"));
 
 }
 
 void SineModel::handlePauseCommand(const QVariant& value)
 {
 
-    if (!value.toBool()) {
+    // 只有活动采样会话才能暂停或继续。
+    if (!m_running || !value.toBool()) {
         return;
     }
     m_paused = !m_paused;
     if (m_paused) {
         stopTimer();
-        Publish("sine/status", QVariant("paused"));
+        Publish(SineTags::Status, QVariant("paused"));
 
     } else {
-        if (m_running) {
-            startTimer();
-        }
-        Publish("sine/status", QVariant("running"));
+        startTimer();
+        Publish(SineTags::Status, QVariant("running"));
 
     }
 }
@@ -127,12 +124,6 @@ void SineModel::handlePhaseCommand(const QVariant& value)
 {
 
     m_phase = qMax(0.0, qMin(360.0, value.toDouble()));
-}
-
-void SineModel::handleSampleCountCommand(const QVariant& value)
-{
-
-    m_sampleCount = qMax(10, qMin(500, value.toInt()));
 }
 
 // ============================================================
@@ -191,7 +182,7 @@ void SineModel::onTimerTick()
     point["t"] = m_currentT;
     point["y"] = y;
 
-    Publish("sine/point", QVariant::fromValue(point));
+    Publish(SineTags::Point, QVariant::fromValue(point));
 
     m_currentT += m_intervalMs / 1000.0;
 }

@@ -141,6 +141,13 @@ class CreateProjectScriptTests(unittest.TestCase):
                     text=True,
                 )
 
+                # 生成项目自包含，应用消息契约必须与仓库示例逐字一致。
+                contract = Path("demo/sinewave/app/Tags.h")
+                self.assertEqual(
+                    (target / contract).read_text(encoding="utf-8"),
+                    (REPO_ROOT / contract).read_text(encoding="utf-8"),
+                    name,
+                )
                 self.assertFalse((target / "ext").exists(), name)
                 root_cmake = (target / "CMakeLists.txt").read_text(encoding="utf-8")
                 self.assertNotIn("add_subdirectory(ext)", root_cmake, name)

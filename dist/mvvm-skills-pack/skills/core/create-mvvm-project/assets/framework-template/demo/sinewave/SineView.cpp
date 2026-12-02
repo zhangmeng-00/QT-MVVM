@@ -13,6 +13,7 @@
 #include <QVBoxLayout>
 #include <QGroupBox>
 #include <QDebug>
+#include <QSignalBlocker>
 
 SineView::SineView(QWidget* parent)
     : QWidget(parent)
@@ -49,9 +50,13 @@ void SineView::setupUI()
     auto* topBar = new QHBoxLayout();
 
     m_startBtn = new QPushButton(QStringLiteral("启动"));
+    m_startBtn->setObjectName(QStringLiteral("startButton"));
     m_pauseBtn = new QPushButton(QStringLiteral("暂停"));
+    m_pauseBtn->setObjectName(QStringLiteral("pauseButton"));
     m_stopBtn  = new QPushButton(QStringLiteral("停止"));
+    m_stopBtn->setObjectName(QStringLiteral("stopButton"));
     m_statusLabel = new QLabel(QStringLiteral("● stopped"));
+    m_statusLabel->setObjectName(QStringLiteral("statusLabel"));
 
     m_startBtn->setMinimumWidth(80);
     m_pauseBtn->setMinimumWidth(80);
@@ -83,8 +88,8 @@ void SineView::setupUI()
     controlsLayout->addWidget(new QLabel(QStringLiteral("频率 (Hz):")));
     m_freqSlider = new QSlider(Qt::Horizontal);
     m_freqSlider->setRange(1, 1000);
-    m_freqSlider->setValue(100);
-    m_freqLabel = new QLabel(QStringLiteral("100"));
+    m_freqSlider->setValue(1);
+    m_freqLabel = new QLabel(QStringLiteral("1"));
     auto* freqRow = new QHBoxLayout();
     freqRow->addWidget(m_freqSlider, 1);
     freqRow->addWidget(m_freqLabel);
@@ -113,8 +118,9 @@ void SineView::setupUI()
     controlsLayout->addLayout(phaseRow);
 
     // 采样点数
-    controlsLayout->addWidget(new QLabel(QStringLiteral("采样点数:")));
+    controlsLayout->addWidget(new QLabel(QStringLiteral("显示缓冲点数:")));
     m_sampleSlider = new QSlider(Qt::Horizontal);
+    m_sampleSlider->setObjectName(QStringLiteral("sampleSlider"));
     m_sampleSlider->setRange(10, 500);
     m_sampleSlider->setValue(100);
     m_sampleLabel = new QLabel(QStringLiteral("100"));
@@ -210,6 +216,16 @@ void SineView::setupBindings()
 
 void SineView::setupConnections()
 {
+    auto* vm = m_viewModel;
+    // 回显外部命令或另一视图的调整，避免滑块反向重发消息。
+    connect(vm, &SineViewModel::sampleCountChanged, this, [this, vm]() {
+        const QSignalBlocker blocker(m_sampleSlider);
+        m_sampleSlider->setValue(vm->sampleCount());
+        m_sampleLabel->setNum(vm->sampleCount());
+    });
+    connect(vm, &SineViewModel::statusChanged, this, [this, vm]() {
+        m_pauseBtn->setText(vm->status() == "paused" ? tr("继续") : tr("暂停"));
+    });
     // points 变更 → 重绘 chart
     QObject::connect(m_viewModel, &SineViewModel::pointsChanged,
                      this, &SineView::updateChartFromPoints);

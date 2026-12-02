@@ -2,6 +2,8 @@
 
 MediatorCore 使用 Mediator、Observer 和 Actor 投递模型，让 Model、ViewModel 与 View 通过类型感知的 tag 消息解耦。标准核心只依赖 Qt Core。
 
+从[可运行的正弦波示例](demo/README.md)开始，跟随一次按钮点击观察命令、状态和曲线更新。
+
 ## 框架组成
 
 - `MediatorCore`：Mediator、Topic、Policy、Observe、ActorObserve、BaseModel 和 BaseViewModel。

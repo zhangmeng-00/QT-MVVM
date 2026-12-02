@@ -83,7 +83,7 @@ python scripts/create_project.py --name MyQmlProject --target D:\Work\MyQmlProje
 - [ ] 是否排除编译产物。
 - [ ] 是否替换 CMake `project(...)`。
 - [ ] 是否按选项包含 demo/tests。
-- [ ] 使用 `--qml` 时，是否正确复制 `framework-template-qml`（检查 `main.cpp` 为 `QGuiApplication` + `QQmlApplicationEngine`，而非 `QApplication`）。
+- [ ] 使用 `--qml` 时，是否正确复制 `framework-template-qml`（检查 Qt Charts 示例的 `main.cpp` 使用 `QApplication` + `QQmlApplicationEngine` 加载 `Main.qml` 窗口，示例目标链接 Widgets 和 Charts）。
 - [ ] 模板页面是否自带 EventIds 契约（C++ 集中常量）与 QML singleton 骨架，无裸 senderId。
 - [ ] 两个模板的应用 target 是否都包含 `Bootstrap.h/.cpp`，且 UI 加载前调用 `InstallAll`、事件循环返回后调用 `Shutdown`。
 - [ ] Bootstrap 是否仅管理全局 Model，未放入 `app/`，也未创建 View/ViewModel。
