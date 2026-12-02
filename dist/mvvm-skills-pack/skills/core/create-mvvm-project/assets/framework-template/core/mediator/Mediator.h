@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <QObject>
 #include <QMap>
@@ -17,6 +17,8 @@
  * - 处理订阅：把 (observer + policy) 加入 Topic
  * - 处理发布：转发到 Topic->Notify()
  */
+class ObserverRoute;
+
 class Mediator : public QObject {
     Q_OBJECT
 public:
@@ -29,7 +31,11 @@ public:
      * - 订阅请求信号
      * - 发布请求信号
      */
-    void ConnectObserve(Observe* obs);
+    bool ConnectObserve(Observe* obs);
+    /* Mediator 线程内设置订阅时，交付本次连接自身的排队请求。 */
+    void FinishSetup(Observe* obs);
+    /* 在 Mediator 线程撤销连接，尚未执行的业务回调失效。 */
+    void DisconnectObserve(Observe* obs);
 
 private slots:
     /*
@@ -80,6 +86,7 @@ private:
                                              const QString& tag);
 
 private:
+    QMap<Observe*, ObserverRoute*> m_routes; // 地址仅作键，每次登记有独立生命周期
     QMutex m_mutex; // 保护 topics
     // 两层Map：第一层typeName -> 第二层tag -> Topic
     QMap<QString, QMap<QString, std::shared_ptr<Topic>>> m_topics;

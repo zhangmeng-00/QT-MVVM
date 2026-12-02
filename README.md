@@ -48,7 +48,9 @@ Bootstrap::Shutdown(context);
 return result;
 ```
 
-`InstallAll()` 通过 `AppContext::AddComponent<T>()` 按依赖顺序创建全局组件。`Shutdown()` 在组件所属线程释放资源，再按反向顺序调用 `RemoveComponent()`，最后清空装配状态以支持再次安装。QML 加载失败等启动失败路径也必须执行 Shutdown。
+在 AppContext 所属线程调用 `AddComponent<T>()` 和 `RemoveComponent()`。`AddComponent<T>()` 返回非空指针、`ConnectObserve(obs)` 返回 true 时，订阅已就绪，可以立即发布首条命令。跨线程调用需要目标线程能处理事件。Mediator 线程尝试同步接入其他线程的对象会返回 false。
+
+外部对象在其所属线程销毁，所有者可提前调用 `DisconnectObserve(obs)` 停止投递。Bootstrap 反向调用 `RemoveComponent(component, close)`，使关闭钩子和析构在组件所属线程连续执行。QML 加载失败也要执行 Bootstrap::Shutdown。
 
 ## 构建开关
 

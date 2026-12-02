@@ -1,4 +1,4 @@
-﻿#include "Topic.h"
+#include "Topic.h"
 #include "Observe.h"
 
 #include <QDebug>
@@ -176,14 +176,7 @@ void Topic::Notify(const QVariant& value)
         }
         // 用invokeMethod投递到Observe自己的线程
         if (should) {
-            const QString tag = m_tag;
-            const QVariant v = newValue;
-
-            QMetaObject::invokeMethod(
-                obs,
-                [obs, tag, v](){ obs->OnDataReceived(tag, v); },
-                Qt::QueuedConnection
-                );
+            obs->PostData(m_tag, newValue);
         }
 
     }

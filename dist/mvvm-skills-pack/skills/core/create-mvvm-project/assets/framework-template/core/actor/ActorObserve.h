@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Observe.h"
 #include <QString>
@@ -22,6 +22,8 @@ public:
     explicit ActorObserve(QObject* parent = nullptr,
                           bool useSeparateThread = false);
     ~ActorObserve() override;
+    /* 托管方用此控制对象在创建线程等待独立工作线程退出。 */
+    QThread* workerThread() const { return m_thread; }
 
 protected:
     /*

@@ -3,10 +3,9 @@
 #include <QObject>
 #include <QThread>
 #include <QVector>
-#include <QSet>
+#include <QPointer>
 #include <QDebug>
 #include <QMetaObject>
-#include <QMutex>
 
 #include <functional>
 #include <memory>
@@ -28,7 +27,9 @@ public:
     Mediator* mediator() const;
 
     // --------- 线程安全：所有 mediator 调用都走这里 ----------
-    void ConnectObserve(Observe* obs);
+    bool ConnectObserve(Observe* obs);
+    /* 在外部观察者归属线程注销；重复调用安全。 */
+    void DisconnectObserve(Observe* obs);
 
     /*
      * 移除并销毁托管组件
@@ -39,6 +40,8 @@ public:
      * 返回值：组件是否已在其所属线程安全销毁。
      */
     bool RemoveComponent(QObject* component);
+    /* 关闭钩子在停止投递后、组件归属线程析构前执行。 */
+    bool RemoveComponent(QObject* component, const std::function<void()>& beforeDestroy);
 
     // 线程安全 wrapper：所有 mediator 调用都走这里
     template<typename Fn>
@@ -60,17 +63,19 @@ public:
     AddComponent(Args&&... args)
     {
         // 统一把 parent 设为 AppContext，这样生命周期由 AppContext 托管
+        if (QThread::currentThread() != thread()) return nullptr;
         T* obj = new T(std::forward<Args>(args)...);
         if (obj->thread() == thread()) {
             obj->setParent(this);
-        } else {
-            qWarning() << "[AppContext] Skip setParent due to cross-thread component:" << obj;
         }
         m_components.push_back(obj);
 
         // 如果它也是 Observe，就自动 ConnectObserve（线程安全）
         if (auto obs = dynamic_cast<Observe*>(obj)) {
-            ConnectObserve(obs);
+            if (!ConnectObserve(obs)) {
+                RemoveComponent(obj);
+                return nullptr;
+            }
         }
         return obj;
     }
@@ -83,8 +88,6 @@ private:
     Mediator*  m_mediator = nullptr;
     QThread*   m_mediatorThread = nullptr;
 
-    QVector<QObject*> m_components;
-    QSet<Observe*> m_connectedObservers;
-    QMutex m_observerMutex;
+    QVector<QPointer<QObject>> m_components;
 
 };

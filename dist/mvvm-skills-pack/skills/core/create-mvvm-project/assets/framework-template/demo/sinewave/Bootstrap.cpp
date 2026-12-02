@@ -3,10 +3,6 @@
 #include "AppContext.h"
 #include "SineModel.h"
 
-#include <QMetaObject>
-#include <QString>
-#include <QThread>
-
 namespace {
 
 Bootstrap::CoreObjects coreObjects;
@@ -26,6 +22,7 @@ Bootstrap::CoreObjects Bootstrap::InstallAll(AppContext& context)
 
     SineModel* const sineModel = context.AddComponent<SineModel>(nullptr, true);
 
+    if (!sineModel) return {};
     coreObjects.sineModel = sineModel;
     installedContext = &context;
     shutdownCompleted = false;
@@ -40,15 +37,8 @@ void Bootstrap::Shutdown(AppContext& context)
 
     if (coreObjects.sineModel != nullptr) {
         SineModel* const sineModel = coreObjects.sineModel;
-        if (QThread::currentThread() == sineModel->thread()) {
-            sineModel->shutdown();
-        } else {
-            QMetaObject::invokeMethod(
-                sineModel,
-                [sineModel]() { sineModel->shutdown(); },
-                Qt::BlockingQueuedConnection);
-        }
-        context.RemoveComponent(sineModel);
+        if (!context.RemoveComponent(sineModel, [sineModel]() { sineModel->shutdown(); }))
+            return;
         coreObjects.sineModel = nullptr;
     }
 

@@ -1,4 +1,4 @@
-﻿#include <QGuiApplication>
+#include <QGuiApplication>
 #include <QQmlApplicationEngine>
 
 #include "AppContext.h"
@@ -58,11 +58,13 @@ int main(int argc, char* argv[])
     // 5. QML 中 vm 由引擎实例化，此处只把它接入 Mediator（ConnectObserve）
     // ============================================================
     QObject* vm = roots.first()->property("vm").value<QObject*>();
-    if (auto* obs = dynamic_cast<Observe*>(vm)) {
-        ctx.ConnectObserve(obs);
+    QPointer<Observe> observer = dynamic_cast<Observe*>(vm);
+    if (observer) {
+        ctx.ConnectObserve(observer);
     }
 
     const int result = app.exec();
+    ctx.DisconnectObserve(observer);
     Bootstrap::Shutdown(ctx);
     return result;
 }

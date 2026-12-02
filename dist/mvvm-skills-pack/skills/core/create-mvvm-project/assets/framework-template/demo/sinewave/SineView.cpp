@@ -1,4 +1,4 @@
-﻿#include "SineView.h"
+#include "SineView.h"
 #include "SineViewModel.h"
 #include "SineViewEventIds.h"
 #include "Binding.h"
@@ -26,6 +26,10 @@ SineView::SineView(QWidget* parent)
 
     // 将 ViewModel 注册到 Mediator
     AppContext::instance().ConnectObserve(m_viewModel);
+    /* 仅注销自建 VM。若 VM 先被释放，Qt 自动移除这个连接。 */
+    connect(this, &QObject::destroyed, m_viewModel, [vm = m_viewModel]() {
+        AppContext::instance().DisconnectObserve(vm);
+    });
 
     // 推送默认参数
     m_viewModel->publishDefaults();

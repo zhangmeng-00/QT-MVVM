@@ -32,6 +32,10 @@ SineView::SineView(QWidget* parent, BaseViewModel* externalViewModel)
      */
     if (!externalViewModel) {
         AppContext::instance().ConnectObserve(m_viewModel);
+        /* 仅注销自建 VM。若 VM 先被释放，Qt 自动移除这个连接。 */
+        connect(this, &QObject::destroyed, m_viewModel, [vm = m_viewModel]() {
+            AppContext::instance().DisconnectObserve(vm);
+        });
         // publishDefaults 为 SineViewModel 特有方法（数据通道留子类），经 qobject_cast 访问
         if (auto* vm = qobject_cast<SineViewModel*>(m_viewModel)) {
             vm->publishDefaults();

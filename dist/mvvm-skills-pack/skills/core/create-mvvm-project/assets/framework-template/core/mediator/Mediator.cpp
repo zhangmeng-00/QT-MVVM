@@ -2,6 +2,32 @@
 #include <QDebug>
 #include <QMetaType>
 #include <QMutexLocker>
+#include <atomic>
+#include <QThread>
+#include <QCoreApplication>
+
+/* 每次接入持有独立路由。Topic 仅访问同线程路由，Qt 负责跨线程投递。 */
+class ObserverRoute final : public Observe {
+    Q_OBJECT
+public:
+    ObserverRoute(Observe* target, QObject* parent)
+        : Observe(parent), observer(target), active(std::make_shared<std::atomic_bool>(true))
+    {
+        connect(this, &ObserverRoute::deliver, target,
+                [target, alive = active](const QString& tag, const QVariant& value) {
+                    if (alive->load()) target->OnDataReceived(tag, value);
+                }, Qt::QueuedConnection);
+    }
+
+    ~ObserverRoute() override { active->store(false); }
+    /* 转发到业务对象所属线程。 */
+    void PostData(const QString& tag, const QVariant& value) override { emit deliver(tag, value); }
+    QPointer<Observe> observer;
+signals:
+    void deliver(const QString& tag, const QVariant& value);
+private:
+    std::shared_ptr<std::atomic_bool> active;
+};
 
 /*
  * 构造函数
@@ -19,37 +45,56 @@ Mediator::Mediator(QObject* parent)
 /*
  * ConnectObserve
  */
-void Mediator::ConnectObserve(Observe* obs)
+bool Mediator::ConnectObserve(Observe* obs)
 {
-    if (!obs) return;
+    if (!obs) return false;
+    if (thread() != QThread::currentThread()) {
+        bool added = false;
+        QMetaObject::invokeMethod(this, [&]() { added = ConnectObserve(obs); }, Qt::BlockingQueuedConnection);
+        return added;
+    }
+    auto existing = m_routes.value(obs);
+    if (existing && existing->observer) return false;
+    delete m_routes.take(obs);
 
-    qDebug() << "[Mediator] ConnectObserve:" << obs;
+    auto* route = new ObserverRoute(obs, this);
+    m_routes.insert(obs, route);
+    connect(obs, &QObject::destroyed, route, [this, obs, route]() {
+        // 旧路由销毁后，Qt 会丢弃以它为上下文的排队事件。
+        m_routes.remove(obs);
+        route->deleteLater();
+    }, Qt::QueuedConnection);
+    connect(obs, &Observe::RequestSubscribe, route,
+            [this, route](Observe*, const QString& tag, const QVariant& value, PolicyPtr policy) {
+                OnSubscribe(route, tag, value, policy);
+            }, Qt::QueuedConnection);
+    connect(obs, &Observe::RequestPublish, route,
+            [this](const QString& tag, const QVariant& value) { OnPublish(tag, value); },
+            Qt::QueuedConnection);
+    connect(obs, qOverload<Observe*, QString>(&Observe::RequestUnsubscribe), route,
+            [this, route](Observe*, const QString& tag) { OnUnsubscribe(route, tag); },
+            Qt::QueuedConnection);
+    connect(obs, qOverload<Observe*, QString, QVariant>(&Observe::RequestUnsubscribe), route,
+            [this, route](Observe*, const QString& tag, const QVariant& value) {
+                OnUnsubscribe(route, tag, value);
+            }, Qt::QueuedConnection);
+    return true;
+}
 
-    /*
-     * Use QueuedConnection universally:
-     * - Observe may be on UI thread
-     * - Mediator may be on separate thread
-     */
+void Mediator::FinishSetup(Observe* obs)
+{
+    Q_ASSERT(thread() == QThread::currentThread());
+    if (auto* route = m_routes.value(obs))
+        QCoreApplication::sendPostedEvents(route, QEvent::MetaCall);
+}
 
-    const auto queuedUnique = static_cast<Qt::ConnectionType>(Qt::QueuedConnection | Qt::UniqueConnection);
-
-    connect(obs, SIGNAL(RequestSubscribe(Observe*,QString,QVariant,PolicyPtr)),
-            this, SLOT(OnSubscribe(Observe*,QString,QVariant,PolicyPtr)),
-            queuedUnique);
-
-    connect(obs, SIGNAL(RequestPublish(QString,QVariant)),
-            this, SLOT(OnPublish(QString,QVariant)),
-            queuedUnique);
-
-    // OnUnsubscribe has two overloads (2-arg and 3-arg).
-    // Use SIGNAL/SLOT macros to avoid overload resolution ambiguity.
-    connect(obs, SIGNAL(RequestUnsubscribe(Observe*,QString)),
-            this, SLOT(OnUnsubscribe(Observe*,QString)),
-            queuedUnique);
-
-    connect(obs, SIGNAL(RequestUnsubscribe(Observe*,QString,QVariant)),
-            this, SLOT(OnUnsubscribe(Observe*,QString,QVariant)),
-            queuedUnique);
+void Mediator::DisconnectObserve(Observe* obs)
+{
+    if (thread() != QThread::currentThread()) {
+        QMetaObject::invokeMethod(this, [&]() { DisconnectObserve(obs); }, Qt::BlockingQueuedConnection);
+        return;
+    }
+    delete m_routes.take(obs);
 }
 
 /*
@@ -98,11 +143,7 @@ void Mediator::OnSubscribe(Observe* observer,
             qDebug() << "[Mediator] Replay cached value to sticky subscriber"
                      << "tag:" << tag << "value:" << cached;
             // 与 Topic::Notify 一致：投递到订阅者所属线程，保证跨线程安全
-            QMetaObject::invokeMethod(
-                observer,
-                [observer, tag, cached]() { observer->OnDataReceived(tag, cached); },
-                Qt::QueuedConnection
-                );
+            observer->PostData(tag, cached);
         }
     }
 }
@@ -188,3 +229,5 @@ std::shared_ptr<Topic> Mediator::getOrCreateTopic(const QString& typeName,
     }
     return entry;
 }
+
+#include "Mediator.moc"

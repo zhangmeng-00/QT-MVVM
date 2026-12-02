@@ -57,11 +57,13 @@ int main(int argc, char* argv[])
     //    Model 侧初始状态即正确值，无需下发；业务场景中 ViewModel 应在
     //    SetupSubscriptions 后自管理初始化，由 Model 侧初始状态驱动。
     QObject* vm = roots.first()->property("vm").value<QObject*>();
-    if (auto* obs = dynamic_cast<Observe*>(vm)) {
-        ctx.ConnectObserve(obs);
+    QPointer<Observe> observer = dynamic_cast<Observe*>(vm);
+    if (observer) {
+        ctx.ConnectObserve(observer);
     }
 
     const int result = app.exec();
+    ctx.DisconnectObserve(observer);
     Bootstrap::Shutdown(ctx);
     return result;
 }

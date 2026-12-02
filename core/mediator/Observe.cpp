@@ -41,3 +41,10 @@ void Observe::OnDataReceived(const QString& tag,
     // 默认实现：直接转给子类业务入口
     handleData(tag, value);
 }
+
+void Observe::PostData(const QString& tag, const QVariant& value)
+{
+    QMetaObject::invokeMethod(this, [this, tag, value]() {
+        OnDataReceived(tag, value);
+    }, Qt::QueuedConnection);
+}

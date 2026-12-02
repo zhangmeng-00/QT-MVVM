@@ -110,6 +110,7 @@ int main(int argc, char* argv[])
         writeVerifyLog(QStringLiteral("QML SineView.qml load FAILED"));
         delete widgetView;
         delete quickView;
+        ctx.RemoveComponent(sharedVm);
         Bootstrap::Shutdown(ctx);
         return -1;
     }
@@ -120,6 +121,7 @@ int main(int argc, char* argv[])
         writeVerifyLog(QStringLiteral("QML root object is null"));
         delete widgetView;
         delete quickView;
+        ctx.RemoveComponent(sharedVm);
         Bootstrap::Shutdown(ctx);
         return -1;
     }
@@ -172,6 +174,7 @@ int main(int argc, char* argv[])
     // 清理（共享 VM 由 AppContext 托管，无需手动释放）
     delete widgetView;
     delete quickView;
+    ctx.RemoveComponent(sharedVm);
     Bootstrap::Shutdown(ctx);
 
     return result;

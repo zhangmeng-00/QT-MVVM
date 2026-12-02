@@ -87,6 +87,10 @@ signals:
                         const QVariant& value);
 
 
+public:
+    /* 缺省实现排队至接收者线程；内部路由通过信号投递。 */
+    virtual void PostData(const QString& tag, const QVariant& value);
+
 public slots:
     /*
      * OnDataReceived

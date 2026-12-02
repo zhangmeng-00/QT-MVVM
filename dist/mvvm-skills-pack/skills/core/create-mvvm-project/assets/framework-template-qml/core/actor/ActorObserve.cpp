@@ -14,11 +14,6 @@ ActorObserve::ActorObserve(QObject* parent, bool useSeparateThread)
         m_thread = new QThread(nullptr);
         moveToThread(m_thread);
 
-        connect(m_thread, &QThread::started, [this]() {
-            qDebug() << "ActorObserve worker thread started:" << QThread::currentThreadId();
-            qDebug() << "ActorObserve object thread:" << thread()->currentThreadId();
-        });
-
         m_thread->start();
     } else {
         setParent(parent);
@@ -31,12 +26,14 @@ ActorObserve::~ActorObserve()
         return;
     }
 
-    if (m_thread->isRunning()) {
-        m_thread->quit();
+    m_thread->quit();
+    if (m_thread != QThread::currentThread()) {
         m_thread->wait();
     }
-
-    if (m_thread->thread() == QThread::currentThread()) {
+    // 工作线程自身析构时由创建线程回收控制对象。
+    if (m_thread == QThread::currentThread()) {
+        connect(m_thread, &QThread::finished, m_thread, &QObject::deleteLater, Qt::DirectConnection);
+    } else if (m_thread->thread() == QThread::currentThread()) {
         delete m_thread;
     } else {
         m_thread->deleteLater();
