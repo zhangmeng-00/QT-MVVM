@@ -6,6 +6,7 @@
 #include <QDebug>
 #include <QSqlError>
 #include <QThread>
+#include <QUuid>
 
 #include <memory>
 
@@ -30,13 +31,22 @@ LogModel::~LogModel()
 
 void LogModel::shutdown()
 {
-    if (m_db.isOpen()) {
-        m_db.close();
+    if (QThread::currentThread() != thread()) {
+        QMetaObject::invokeMethod(this, [this]() { shutdown(); }, Qt::BlockingQueuedConnection);
+        return;
     }
+    m_stopped = true;
+    if (!m_db.isValid()) return;
+    // Qt 要求先释放全部句柄，再从进程注册表移除这个实例的连接。
+    const QString name = m_db.connectionName();
+    m_db.close();
+    m_db = QSqlDatabase();
+    QSqlDatabase::removeDatabase(name);
 }
 
 void LogModel::SetupSubscriptions()
 {
+    m_stopped = false;
     Subscribe(m_subscribeTag, QVariant::fromValue(LogEntry()), std::make_shared<AlwaysPolicy>());
 
     // SetupSubscriptions is invoked on the actor's own thread.
@@ -64,7 +74,7 @@ void LogModel::ObserveData(const QString& tag, const QVariant& value)
 {
     qDebug() << "LogModel::ObserveData thread:" << QThread::currentThreadId();
 
-    if (tag == m_subscribeTag) {
+    if (!m_stopped && tag == m_subscribeTag) {
         LogEntry logEntry = value.value<LogEntry>();
         if (insertLog(logEntry)) {
             publishLogList();
@@ -74,10 +84,9 @@ void LogModel::ObserveData(const QString& tag, const QVariant& value)
 
 bool LogModel::initDatabase()
 {
-    if (QSqlDatabase::contains("logConnection")) {
-        m_db = QSqlDatabase::database("logConnection");
-    } else {
-        m_db = QSqlDatabase::addDatabase("QSQLITE", "logConnection");
+    /* 连接名在进程内唯一；创建、使用与移除均发生在 LogModel 所属线程。 */
+    if (!m_db.isValid()) {
+        m_db = QSqlDatabase::addDatabase("QSQLITE", QUuid::createUuid().toString());
         m_db.setDatabaseName(m_dbPath);
     }
 

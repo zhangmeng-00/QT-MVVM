@@ -79,6 +79,11 @@ target_link_libraries(BootstrapTests
         Qt${QT_VERSION_MAJOR}::Test
 )
 
+if(TARGET MediatorLoggingUi)
+    target_link_libraries(BootstrapTests PRIVATE MediatorLoggingUi Qt5::Sql)
+    target_compile_definitions(BootstrapTests PRIVATE TEST_LOG_MODEL)
+endif()
+
 add_test(
     NAME BootstrapTests
     COMMAND ${CMAKE_COMMAND} -E env

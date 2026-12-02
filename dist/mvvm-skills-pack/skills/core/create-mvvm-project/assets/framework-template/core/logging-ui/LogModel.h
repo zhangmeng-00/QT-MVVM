@@ -58,6 +58,7 @@ private:
     void publishLogList();
 
 private:
+    bool m_stopped = false; // shutdown 后舍弃尚未进入业务处理的消息
     QSqlDatabase m_db;
     QString m_dbPath;
 

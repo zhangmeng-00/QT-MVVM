@@ -6,6 +6,14 @@
 #include "ActorObserve.h"
 #include "AlwaysPolicy.h"
 #include "SineModel.h"
+#ifdef TEST_LOG_MODEL
+#include "Logger.h"
+#include "LogModel.h"
+#include <QTemporaryDir>
+#include <QScopeGuard>
+#include <QDir>
+#include <QSqlQuery>
+#endif
 
 /* 外部观察者由调用方销毁，计数用于区分注销前后的交付。 */
 class ExternalObserver : public Observe {
@@ -45,6 +53,47 @@ class BootstrapTests : public QObject {
     Q_OBJECT
 
 private slots:
+#ifdef TEST_LOG_MODEL
+    /* 两次安装同进程写同一临时库。通过独立读连接核对事务及释放后的连接集合。 */
+    void logReinstallCommitsBothTransactions()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto oldDirectory = QDir::currentPath();
+        const auto restoreDirectory = qScopeGuard([&]() { QDir::setCurrent(oldDirectory); });
+        QVERIFY(QDir::setCurrent(directory.path()));
+        AppContext ctx;
+        auto* logger = ctx.AddComponent<Logger>();
+        QVERIFY(logger);
+        const auto baseline = QSqlDatabase::connectionNames();
+        auto* other = ctx.AddComponent<LogModel>("other/log", "other/list", nullptr, true);
+        QVERIFY(other);
+        const auto connections = QSqlDatabase::connectionNames();
+        for (const QString message : {QStringLiteral("first"), QStringLiteral("second")}) {
+            auto* log = ctx.AddComponent<LogModel>("user/logging", "user/logList", nullptr, true);
+            QVERIFY(log);
+            logger->info("reinstall", message);
+            QVERIFY(ctx.RemoveComponent(log));
+            QCOMPARE(QSqlDatabase::connectionNames(), connections);
+        }
+        logger->setPublishTag("other/log");
+        logger->info("reinstall", "independent");
+        QVERIFY(ctx.RemoveComponent(other));
+        QCOMPARE(QSqlDatabase::connectionNames(), baseline);
+        {
+            auto reader = QSqlDatabase::addDatabase("QSQLITE", "verify-reinstall");
+            reader.setDatabaseName(directory.filePath("logs.db"));
+            QVERIFY(reader.open());
+            QSqlQuery query(reader);
+            QVERIFY(query.exec("SELECT message FROM log_entries JOIN log_sources ON "
+                               "log_sources.id=source_id WHERE logger_name='reinstall' ORDER BY log_entries.id"));
+            QStringList messages;
+            while (query.next()) messages << query.value(0).toString();
+            QCOMPARE(messages, QStringList({"first", "second", "independent"}));
+        }
+        QSqlDatabase::removeDatabase("verify-reinstall");
+    }
+#endif
     /* 接入后立刻发布，独立线程必须先登记、仅执行一次，再在同一线程析构。 */
     void firstMessagePrecedesOwnerThreadDestruction()
     {
