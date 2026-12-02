@@ -76,9 +76,18 @@ description: "Use when writing or improving Qt QWidget/View QSS from a reference
 ## View 调用示例
 
 ```cpp
-auto* view = new MainView();
-view->setObjectName("MainView");
-view->setStyleSheetPath(":/styles/main.qss");
+#include <QFile>
+#include <QWidget>
+
+/* 在窗口显示前加载资源中的 QSS；读取失败时保留当前样式。 */
+bool applyMainStyle(QWidget& view)
+{
+    QFile sheet(QStringLiteral(":/styles/main.qss"));
+    if (!sheet.open(QIODevice::ReadOnly)) return false;
+    view.setObjectName(QStringLiteral("MainView"));
+    view.setStyleSheet(QString::fromUtf8(sheet.readAll()));
+    return true;
+}
 ```
 
 ## 不负责

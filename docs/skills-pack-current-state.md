@@ -2,7 +2,7 @@
 
 > 用途：供你（用户）判断当前 Skills 包与最初设计（`docs/superpowers/specs/`）的偏差，决定后续修改方向。
 > 初始审计日期：2026-08-13  
-> 最后同步日期：2026-08-24
+> 最后同步日期：2026-12-02
 > 审计范围：`dist/mvvm-skills-pack/` 全部 skill + 包级文档，对照 `docs/superpowers/specs/` 原始设计规格
 
 ---
@@ -36,7 +36,7 @@ dist/mvvm-skills-pack/skills/
 
 **附模板资产**：`core/create-mvvm-project/assets/` 下现有两个模板变体：
 - `framework-template/`（Widgets：QApplication + core/binding）
-- `framework-template-qml/`（QML：QGuiApplication + core/qml，不含 binding）
+- `framework-template-qml/`（QML：Qt Charts 使用 QApplication + QQmlApplicationEngine，Main.qml 承载独立窗口，不含 binding）
 
 ---
 
@@ -96,16 +96,18 @@ dist/mvvm-skills-pack/skills/
 | design-mediator-message 类型原则 | 你要求"优先 Qt 通用类型" | ✅ 有意，符合需求 |
 | project-mvvm-contract QML 红线 | 你要求 | ✅ 有意，符合需求 |
 | framework-template-qml 变体 | QML 扩展 | ✅ 有意 |
-| 应用层 Bootstrap 契约 | 已验证的 `demo/sinewave/Bootstrap.h/.cpp` 与 Widgets/QML 启动流程；AppContext 托管跨线程删除，日志在所属线程关闭 SQLite，QML 含 Logger tag 与失败清理 | ✅ 两个 create-mvvm-project 模板已于 2026-08-24 同步 |
+| 应用层 Bootstrap 契约 | 已验证的 `demo/sinewave/Bootstrap.h/.cpp` 与 Widgets/QML 启动流程；AppContext 托管跨线程删除，日志在所属线程关闭 SQLite，QML 加载失败时清理组件，默认不安装 Logger | ✅ 两个 create-mvvm-project 模板已于 2026-08-24 同步 |
 
 **仍需要你判断的（结构偏好，非功能缺陷）**：
 1. **D1-D7、D10**：是否统一所有 skill 的节结构、description 双语风格，以及 design-mediator-policy 的线程/重入约束。
 
 ---
 
-## Lifecycle synchronization note (2026-08-24)
+## 十二月维护与复验
 
-The verified Bootstrap contract now covers AppContext-owned cross-thread removal, reverse resource shutdown followed by `RemoveComponent()`, pointer/context reset, and reinstall support. The QML template sets the Logger tag and shuts down before returning on load failure. Both logging targets require Qt Sql; the QML template intentionally keeps only the no-UI `LogModel`. The seven lifecycle skills and the global Codex mirror are synchronized with the package.
+以生成工程的应用目录为准，例如 demo/sinewave/app/Tags.h。类型样板决定订阅类型；QML 注册和外部观察者的接入在 C++ 入口完成。托管组件移除支持所属线程关闭钩子。LoggingCore 提供显式 Logger；SQLite 属于可选 LoggingUi。
+
+当前包、逐段编译和两种生成工程实测见 [CHG-20261202-005](tracking/changes/CHG-20261202-005.md)。更新本机安装前先比较现有文件，单独保留用户扩展。
 
 ## 四、建议的下一步（供你选择）
 

@@ -53,7 +53,6 @@ These skills package the large-program AI constraints. They should be installed 
 | `install/codex/install.ps1` | Codex | `%USERPROFILE%\.codex\skills` or `$CODEX_HOME\skills` |
 | `install/claude-code/install.ps1` | Claude Code | `%USERPROFILE%\.claude\skills` |
 | `install/opencode/install.ps1` | OpenCode | `%USERPROFILE%\.config\opencode\skills` or `$XDG_CONFIG_HOME\opencode\skills` |
-| `install/deepseek-harness/install.ps1` | DeepSeek Harness | Explicit `-Destination` required; no default path |
 
 ## External Recommended Skills
 
@@ -78,6 +77,5 @@ The MVVM skills reference the Superpowers planning/spec workflow, but this packa
 - `skills/core/create-mvvm-project/scripts/create_project.py`: project creation script.
 - `skills/core/refactor-to-mvvm-project/SKILL.md`: existing-project migration workflow.
 - `skills/governance/`: large-program AI constraint skills that orchestrate the core MVVM skills.
-- `agents/openai.yaml`: Codex UI metadata. Claude Code can ignore it.
+- Each skill’s `agents/openai.yaml` (when present): Codex UI metadata. Claude Code can ignore it.
 - `install/opencode/install.ps1`: OpenCode native installer for global or project `.opencode/skills` destinations.
-- `install/deepseek-harness/install.ps1`: Explicit-destination installer for Harness implementations that discover standard `SKILL.md` directories.

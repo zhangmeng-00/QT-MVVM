@@ -5,6 +5,8 @@ description: "Use when implementing a Qt QWidget/View layer that creates control
 
 # Write View
 
+示例使用生成工程 `demo/sinewave/` 中同名应用头文件。成员定义放入对应类的 .cpp；应用自己的 `app/Tags.h` 与事件 ID 头均在该示例目录内。
+
 ## 职责
 
 编写 QWidget/View 层，负责控件、布局、子 View、Binding、事件转发和样式表接口。View 只依赖 `BaseViewModel` 虚方法契约，不依赖具体 ViewModel 类型。
@@ -49,16 +51,16 @@ description: "Use when implementing a Qt QWidget/View layer that creates control
 ## 构造流程
 
 推荐顺序：
-1. 创建 ViewModel（`new MainViewModel(this)`，成员为 `BaseViewModel*`）。
+1. 默认创建 ViewModel（`new MainViewModel(this)`，成员为 `BaseViewModel*`）。
 2. `setupUI()`。
 3. `setupDefaultStyle()`。
 4. `setupBindings()`。
 5. `setupConnections()`。
-6. `AppContext::ConnectObserve(m_viewModel)`。
+6. 自建 VM 由 View 接入并在销毁前注销；借用外部 VM 时接入、初始化、注销和销毁由其所有者负责。生成的单窗口示例保存具体 VM 指针，通过基类接口转发事件。框架双视图示例保存 BaseViewModel 指针。
 
 ## Binding 规则
 
-- 使用 `Binding::BindProperty()`。
+- 例如 `Binding::BindProperty(m_statusLabel, "text", m_viewModel, "status")`：先给出目标控件和属性，再给出源 VM 和属性。
 - 绑定方向是 ViewModel 属性到 View 控件属性（数据通道，属性声明在具体子类，经元对象访问）。
 - 不做 Model 到 View 绑定。
 - 复杂 UI 更新可通过 ViewModel signal 连接到 View 的 UI-only 方法（信号为子类特有，需局部 `qobject_cast` 具体类型后连接——数据通道允许）。
@@ -68,24 +70,37 @@ description: "Use when implementing a Qt QWidget/View layer that creates control
 - View 控件事件**只调用 `BaseViewModel` 虚方法**，不调用子类自定义方法：
 
 ```cpp
-// 按钮 → BaseViewModel::onClicked（虚分派到子类 override）
-QObject::connect(m_startBtn, &QPushButton::clicked, this, [this]() {
-    m_viewModel->onClicked(SineViewEventIds::StartButton);
-});
+#include "SineView.h"
+#include "SineViewModel.h"
+#include "SineViewEventIds.h"
 
-// 滑块 → BaseViewModel::onValueChangedDouble（虚分派到子类 override）
-QObject::connect(m_freqSlider, &QSlider::valueChanged, this, [this](int val) {
-    m_viewModel->onValueChangedDouble(static_cast<double>(val), SineViewEventIds::FrequencySlider);
-});
+/* 事件经基类接口分派，连接随接收者释放。 */
+void SineView::setupControls()
+{
+    BaseViewModel* vm = m_viewModel;
+    connect(m_startBtn, &QPushButton::clicked, vm, [vm] {
+        vm->onClicked(SineViewEventIds::StartButton);
+    });
+    connect(m_freqSlider, &QSlider::valueChanged, vm, [vm](int value) {
+        vm->onValueChangedDouble(value, SineViewEventIds::FrequencySlider);
+    });
+}
 ```
 
 - 虚方法均为 `Q_INVOKABLE virtual`，经元对象或直接调用均虚分派到子类 override。
 - **数据通道例外**：需要连接子类特有信号（如 `pointsChanged`）或访问子类属性时，用局部 `qobject_cast`：
 
 ```cpp
-auto* vm = qobject_cast<MainViewModel*>(m_viewModel);
-if (vm) {
-    QObject::connect(vm, &MainViewModel::pointsChanged, this, &MainView::updateChart);
+#include "SineView.h"
+#include "SineViewModel.h"
+
+/* 对基类指针局部转换后连接具体数据信号。 */
+void SineView::setupConnections()
+{
+    BaseViewModel* base = m_viewModel;
+    if (auto* vm = qobject_cast<SineViewModel*>(base)) {
+        connect(vm, &SineViewModel::pointsChanged, this, &SineView::updateChartFromPoints);
+    }
 }
 ```
 
@@ -108,47 +123,103 @@ View 必须预留：
 ## 推荐模式
 
 ```cpp
-class MainView : public QWidget {
+#pragma once
+
+#include <QWidget>
+#include <QSlider>
+#include <QLabel>
+#include <QPushButton>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+
+class SineViewModel;
+
+namespace QtCharts {
+class QChart;
+class QChartView;
+class QLineSeries;
+class QValueAxis;
+}
+
+/*
+ * SineView
+ * ============================================================
+ * 正弦波 Demo 主界面
+ *
+ * 布局：
+ * - 顶部：启动/暂停/停止 + 状态指示灯
+ * - 中间：QChartView（左）+ 控制面板（右）
+ */
+class SineView : public QWidget {
     Q_OBJECT
 public:
-    explicit MainView(QWidget* parent = nullptr);
-    ~MainView() override;
+    explicit SineView(QWidget* parent = nullptr);
+    ~SineView() override;
 
-    void setStyleSheetPath(const QString& path);
-    void setCustomStyleSheet(const QString& styleSheet);
+    SineViewModel* viewModel() const { return m_viewModel; }
 
 private:
     void setupUI();
-    void setupDefaultStyle();
+    void setupChart();
+    void setupControls();
     void setupBindings();
     void setupConnections();
+    void updateChartFromPoints();
 
-private:
-    BaseViewModel* m_viewModel = nullptr;   // 只依赖基类契约
-    QLabel* m_statusLabel = nullptr;
-    QPushButton* m_startButton = nullptr;
+    // ViewModel
+    SineViewModel* m_viewModel = nullptr;
+
+    // Chart 组件
+    QtCharts::QChart*      m_chart      = nullptr;
+    QtCharts::QChartView*  m_chartView  = nullptr;
+    QtCharts::QLineSeries* m_series     = nullptr;
+    QtCharts::QValueAxis*  m_axisX      = nullptr;
+    QtCharts::QValueAxis*  m_axisY      = nullptr;
+
+    // 控制控件
+    QPushButton* m_startBtn  = nullptr;
+    QPushButton* m_pauseBtn  = nullptr;
+    QPushButton* m_stopBtn   = nullptr;
+    QLabel*      m_statusLabel = nullptr;
+
+    QSlider* m_freqSlider   = nullptr;
+    QLabel*  m_freqLabel    = nullptr;
+
+    QSlider* m_ampSlider    = nullptr;
+    QLabel*  m_ampLabel     = nullptr;
+
+    QSlider* m_phaseSlider  = nullptr;
+    QLabel*  m_phaseLabel   = nullptr;
+
+    QSlider* m_sampleSlider = nullptr;
+    QLabel*  m_sampleLabel  = nullptr;
 };
 ```
 
 ```cpp
-MainView::MainView(QWidget* parent)
+#include "SineView.h"
+#include "SineViewModel.h"
+#include "AppContext.h"
+
+SineView::SineView(QWidget* parent)
     : QWidget(parent)
-    , m_viewModel(new MainViewModel(this))
+    , m_viewModel(new SineViewModel(this))
 {
     setupUI();
-    setupDefaultStyle();
+    setupChart();
+    setupControls();
     setupBindings();
     setupConnections();
 
+    // 将 ViewModel 注册到 Mediator
     AppContext::instance().ConnectObserve(m_viewModel);
-}
-
-void MainView::setupConnections()
-{
-    // 事件通道：只调基类虚方法，虚分派到子类 override
-    QObject::connect(m_startButton, &QPushButton::clicked, this, [this]() {
-        m_viewModel->onClicked(SineViewEventIds::StartButton);
+    /* 仅注销自建 VM。若 VM 先被释放，Qt 自动移除这个连接。 */
+    connect(this, &QObject::destroyed, m_viewModel, [vm = m_viewModel]() {
+        AppContext::instance().DisconnectObserve(vm);
     });
+
+    // 推送默认参数
+    m_viewModel->publishDefaults();
 }
 ```
 

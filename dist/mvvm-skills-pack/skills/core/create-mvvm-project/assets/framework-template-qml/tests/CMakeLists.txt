@@ -30,6 +30,11 @@ add_test(
 )
 set_tests_properties(TopicPolicyTests PROPERTIES LABELS functional)
 
+# 生成器可单独复制 tests。仅当本次构建包含示例时引用其模型源文件。
+if(NOT TARGET SinewaveDemo)
+    return()
+endif()
+
 add_executable(SinewaveDemoTests
     SinewaveDemoTests.cpp
     ${CMAKE_SOURCE_DIR}/demo/sinewave/SineModel.cpp

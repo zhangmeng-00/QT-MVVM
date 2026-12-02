@@ -81,7 +81,7 @@ STD_VARIANTS = ("c++17", "c++14")
 
 # 围栏代码块匹配：```cpp / ```c++ / ```c，info 串后允许附加属性
 FENCE_RE = re.compile(
-    r"^```\s*(cpp|c\+\+|c)\b[^\n]*\n(.*?)^```\s*$",
+    r"^ {0,3}```[ \t]*(cpp|c\+\+|c)(?=[ \t\r\n])[^\n]*\n(.*?)^ {0,3}```[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
 
@@ -455,10 +455,14 @@ def framework_headers():
     return ordered
 
 
-def framework_include_dirs(extra):
+def framework_include_dirs(extra, skills_dir):
     """收集框架头文件所在目录（含仓库根），用于 -I，去重保序。"""
     dirs = [os.path.join(REPO_ROOT, d) for d in DEFAULT_FRAMEWORK_DIRS]
     dirs.append(REPO_ROOT)
+    # 两套生成模板提供示例所引用的真实应用类、业务 Tag 和 QML 类型注册。
+    for variant in ("framework-template", "framework-template-qml"):
+        dirs.append(os.path.join(skills_dir, "core", "create-mvvm-project",
+                                 "assets", variant, "demo", "sinewave"))
     dirs.extend(extra)
     seen, out = set(), []
     for d in dirs:
@@ -497,7 +501,7 @@ def clang_syntax_cmd(cc, tu_path, inc_dirs, preinclude, std, as_c):
 
 def msvc_syntax_cmd(env, tu_path, inc_dirs, preinclude, std, as_c):
     """构造 MSVC cl /Zs（仅语法检查）命令；env 已含 vcvars 环境。"""
-    cmd = ["cl", "/nologo", "/Zs", "/EHsc", "/std:" + std]
+    cmd = ["cl", "/nologo", "/Zs", "/EHsc", "/utf-8", "/std:" + std]
     cmd += ["/TC"] if as_c else ["/TP"]
     cmd += ["/FI", preinclude]
     for d in inc_dirs:
@@ -652,7 +656,7 @@ def main(argv=None):
     compiler = detect_compiler(args.compiler)
     qt_incs = discover_qt_include(args.qt_include)
     headers = [] if args.no_framework_preinclude else framework_headers()
-    inc_dirs = qt_incs + framework_include_dirs(args.framework_include)
+    inc_dirs = qt_incs + framework_include_dirs(args.framework_include, skills_dir)
 
     env_desc = ""
     with tempfile.TemporaryDirectory(prefix="mvvm_skill_check_") as tmpdir:

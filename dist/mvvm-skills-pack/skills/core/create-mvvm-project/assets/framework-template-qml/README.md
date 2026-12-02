@@ -35,7 +35,7 @@ ObserveData -> Enqueue -> Drain -> RegisterHandler(s) -> private handler
 - `MEDIATOR_ENABLE_QML`：默认 `ON`。
 - `MEDIATOR_ENABLE_BINDING`：默认 `OFF`。
 - `MEDIATOR_ENABLE_LOGGING_CORE`：启用可选日志核心。
-- `MEDIATOR_ENABLE_LOGGING_UI`：本模板默认不启用；开启时需要 Qt Widgets、Qt Sql 和 Binding。
+- `MEDIATOR_ENABLE_LOGGING_UI`：此模板未分发 logging-ui 源目录，保持 OFF。
 - `MEDIATOR_BUILD_DEMOS`：构建 QML 示例。
 - `MEDIATOR_BUILD_TESTS`：构建测试。
 
@@ -47,12 +47,12 @@ ObserveData -> Enqueue -> Drain -> RegisterHandler(s) -> private handler
 
 ## 快速构建
 
-Qt 5.15 环境需要 Core、Gui、Qml、Quick 和 Charts 模块：
+Qt 5.15 环境需要 Core、Gui、Widgets、Qml、Quick、Quick Controls 2 和 Charts 模块；测试还需要 Qt Test：
 
 ```bash
 cmake -S . -B build -DMEDIATOR_BUILD_DEMOS=ON -DMEDIATOR_BUILD_TESTS=ON
-cmake --build build
-ctest --test-dir build --output-on-failure
+cmake --build build --config Debug
+ctest --test-dir build -C Debug --output-on-failure
 ```
 
 启用可选日志核心：
