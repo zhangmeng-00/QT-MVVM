@@ -1,10 +1,15 @@
 cmake_minimum_required(VERSION 3.16)
 
-# Architecture hint only. The actual platform is selected by the CMake preset.
-set(ARCH "x86" CACHE STRING "Target architecture: x64 or x86")
-set_property(CACHE ARCH PROPERTY STRINGS "x64" "x86")
-
 project(MediatorMVAQt LANGUAGES CXX)
+
+# Use the selected generator platform when ARCH is omitted.
+if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set(_default_arch x64)
+else()
+    set(_default_arch x86)
+endif()
+set(ARCH "${_default_arch}" CACHE STRING "Target architecture: x64 or x86")
+set_property(CACHE ARCH PROPERTY STRINGS "x64" "x86")
 
 if(MSVC)
     if(NOT ARCH STREQUAL "x86" AND NOT ARCH STREQUAL "x64")
@@ -18,16 +23,6 @@ if(MSVC)
             "Reconfigure with the matching CMake preset.")
     endif()
 
-    string(REPLACE "\\" "/" _cmake_prefix_path "${CMAKE_PREFIX_PATH}")
-    if(ARCH STREQUAL "x86" AND _cmake_prefix_path MATCHES "msvc2019_64")
-        message(FATAL_ERROR
-            "ARCH='x86' cannot use the 64-bit Qt path '${CMAKE_PREFIX_PATH}'. "
-            "Use the 'vs2019-x86' preset.")
-    elseif(ARCH STREQUAL "x64" AND NOT _cmake_prefix_path MATCHES "msvc2019_64")
-        message(FATAL_ERROR
-            "ARCH='x64' expects the 64-bit Qt path in CMAKE_PREFIX_PATH. "
-            "Current value: '${CMAKE_PREFIX_PATH}'. Use the 'vs2019-x64' preset.")
-    endif()
 endif()
 
 set(CMAKE_AUTOUIC ON)
@@ -41,6 +36,18 @@ set(QT_VERSION_MAJOR 5)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
 
 if(MSVC)
+    # Link a real Qt symbol so a mismatched Qt import library fails at configure time.
+    include(CheckCXXSourceCompiles)
+    include(CMakePushCheckState)
+    cmake_push_check_state(RESET)
+    set(CMAKE_REQUIRED_LIBRARIES Qt5::Core)
+    unset(MEDIATOR_QT_LINKS CACHE)
+    check_cxx_source_compiles("#include <QtCore/qglobal.h>
+int main() { return qVersion()[0]; }" MEDIATOR_QT_LINKS)
+    cmake_pop_check_state()
+    if(NOT MEDIATOR_QT_LINKS)
+        message(FATAL_ERROR "Qt5::Core cannot link for ${ARCH}. Check Qt5_DIR and the generator platform.")
+    endif()
     add_compile_options(/utf-8)
 endif()
 

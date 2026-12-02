@@ -1,5 +1,9 @@
 # 修改日志
 
+## 2026-12-02 · CHG-20261202-002 Qt 包选择与配置验收
+
+源码与两个生成模板保留 ARCH 和生成器位数检查，用实际链接 qVersion 的结果验证 Qt 导入库。仅启用 Widgets Binding 时，按其实际依赖加载 Qt5::Widgets。
+
 ## 2026-12-02 · CHG-20261202-002 QML 桥的消息类型与退订
 
 QmlMediatorBridge 以标签和 QVariant 元类型定位 JS 回调。新增按样板值退订，保留整组退订及原生 Subscribe 的 messageReceived 通知。QmlMediatorBridgeTests.exe 使用离屏 Qt 平台，13 项通过、零跳过。
