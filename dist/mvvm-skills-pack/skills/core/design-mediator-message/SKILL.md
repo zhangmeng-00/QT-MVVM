@@ -1,6 +1,6 @@
 ---
 name: design-mediator-message
-description: "Use when designing MediatorCore tags, Publish/Subscribe contracts, QVariant payload types, custom Qt metatype registration, Q_DECLARE_METATYPE, qRegisterMetaType<T>(), and Subscribe default value consistency."
+description: "Use when designing MediatorCore tags, Publish/Subscribe contracts, QVariant payload types, custom Qt metatypes, Q_DECLARE_METATYPE, and matching Subscribe payload prototypes."
 ---
 
 # Design Mediator Message
@@ -28,7 +28,7 @@ description: "Use when designing MediatorCore tags, Publish/Subscribe contracts,
 | `QColor` | UI 颜色状态（QML 直接消费） |
 | `QVariantList` | 列表数据（可作 QML model） |
 | `QVariantMap` | 轻量结构化载荷（多字段聚合） |
-| `QVariantList<QVariantMap>` | 结构化列表（如曲线点 `{t, y}`） |
+| `QVariantList`（元素为 QVariantMap） | 结构化列表（如曲线点 `{t, y}`） |
 
 ### 何时才需要自定义类型（例外）
 
@@ -54,18 +54,19 @@ description: "Use when designing MediatorCore tags, Publish/Subscribe contracts,
 - 自定义类型定义位置（仅自定义类型时需要）。
 - `Q_DECLARE_METATYPE` 位置（仅自定义类型时需要）。
 - `qRegisterMetaType<T>()` 注册位置（仅自定义类型且跨线程时需要）。
-- `Subscribe()` 默认值示例。
+- `Subscribe()` 样板值示例。
 - `Publish()` 示例。
 
 ## 规则
 
+- 在应用自己的 `app/Tags.h` 集中定义业务 Tag。订阅的第二个参数是类型样板，Mediator 按 tag 与 userType 路由；初始 UI 值由 VM 设置。启动命令为 bool，采样点为含 t、y 的 QVariantMap，状态为 QString。
 - tag 命名优先使用 `{domain}/{resource}[/{action}]`。
 - 命令类 tag 推荐包含 `cmd`。
 - 状态类 tag 推荐包含 `state` 或清晰的业务资源名。
 - **载荷类型优先 Qt 通用类型**（见类型选择原则清单）。
 - 确需自定义类型：`QVariant::fromValue()` 发布前必须 `Q_DECLARE_METATYPE(TypeName)`。
 - 确需自定义类型且跨线程：必须调用 `qRegisterMetaType<TypeName>("TypeName")`。
-- `Subscribe()` 默认值类型必须与 `Publish()` 实际类型一致。
+- `Subscribe()` 样板值类型必须与 `Publish()` 实际类型一致。
 
 ## 不负责
 
@@ -79,7 +80,7 @@ description: "Use when designing MediatorCore tags, Publish/Subscribe contracts,
 - [ ] 发布方和订阅方是否明确。
 - [ ] **载荷类型是否优先使用 Qt 通用类型（bool/int/double/QString/QColor/QVariantList/QVariantMap）。**
 - [ ] 自定义类型是否有充分的必要性（字段多/强类型/业务语义），而非能用通用类型硬造。
-- [ ] `Subscribe()` 默认值类型是否与 `Publish()` 实际类型一致。
+- [ ] `Subscribe()` 样板值类型是否与 `Publish()` 实际类型一致。
 - [ ] 自定义类型是否 `Q_DECLARE_METATYPE`。
 - [ ] 自定义类型跨线程前是否 `qRegisterMetaType<T>()`。
 - [ ] 是否避免用错误 QVariant 类型占位。

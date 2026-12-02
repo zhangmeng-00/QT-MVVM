@@ -58,6 +58,8 @@ description: "Use when deciding QML binding patterns: declarative property bindi
 - 表达式可完成格式化/条件（`vm.x.toFixed(2)`、`vm.ok ? "是" : "否"`）。
 - 希望依赖 QML 绑定引擎自动维护依赖更新。
 
+同一系统 Tag 可以按载荷类型分别订阅。subscribe(tag, expectedValue, callback) 的类型样板应匹配发布值；unsubscribeType(tag, expectedValue) 移除该类型，unsubscribe(tag) 移除该 Tag 的各类型。
+
 ## 自查清单
 
 - [ ] 是否优先声明式绑定，而不是一上来就写 Connections/Handler。

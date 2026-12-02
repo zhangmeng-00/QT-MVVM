@@ -13,7 +13,7 @@ description: "Use when choosing or designing MediatorCore subscription policies 
 
 - 命令：优先 `AlwaysPolicy`。
 - 实时状态：`AlwaysPolicy` 或 `AlwaysPolicy(true)`。
-- 晚订阅需要最近值：`AlwaysPolicy(true)`。
+- 晚订阅需要最近值：`AlwaysPolicy(true)`。Mediator 仅在已有匹配 Tag 与类型的已发布值时回放；样板值不触发初始回调。
 - 仅变化通知：`ValueChangedPolicy`。
 - 需要中值滤波、均值滤波、节流、防抖、范围过滤等语义：新增 `ISubscriptionPolicy`。
 
@@ -33,7 +33,7 @@ description: "Use when choosing or designing MediatorCore subscription policies 
 必须输出：
 - tag 名称。
 - 使用已有 Policy 或新增 Policy。
-- 默认值。
+- 订阅的类型样板，以及 VM 或 Model 自己维护的初始值。
 - 是否 replay last value。
 - 选择理由。
 - 需要测试的通知行为。

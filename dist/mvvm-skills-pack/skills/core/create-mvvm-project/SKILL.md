@@ -18,7 +18,7 @@ description: "Use when creating a new Qt/C++ MVVM project from the bundled Widge
 2. 确认界面技术：`--qml`（Qt Quick/QML 声明式 View）还是默认的 Qt Widgets。
 3. 确认是否包含 `demo/`、`tests/`。
 4. 运行 `scripts/create_project.py`（必要时加 `--qml`）。
-5. 检查新项目中的 `CMakeLists.txt`、`README.md`、应用名是否已替换。
+5. 检查新项目中的 `CMakeLists.txt`、`README.md` 的工程名是否已替换。
 6. 创建完成后，如需增加功能，继续使用 `$design-mvvm-framework`。
 
 ## 模板规则
@@ -52,6 +52,8 @@ description: "Use when creating a new Qt/C++ MVVM project from the bundled Widge
 
 ## 脚本
 
+从本技能目录运行下列命令。选择 --include-demo 时，业务 Tag 位于 demo/sinewave/app/Tags.h。Widgets 和 QML Charts 示例都使用 QApplication；QML 的 Main.qml 承载顶层窗口。CTest 需在配置时开启 MEDIATOR_BUILD_TESTS。
+
 ```powershell
 # 默认 Widgets 模板
 python scripts/create_project.py --name MyProject --target D:\Work\MyProject --include-demo --include-tests
@@ -65,12 +67,12 @@ python scripts/create_project.py --name MyQmlProject --target D:\Work\MyQmlProje
 - `--target`：目标目录。
 - `--qml`：使用 QML 变体模板 `framework-template-qml`（默认使用 Widgets 模板 `framework-template`）。
 - `--include-demo`：复制 `demo/`。
-- `--include-tests`：复制 `tests/`。
+- `--include-tests`：复制 `tests/`。单独使用时构建 TopicPolicyTests；与 demo 一起构建时还会登记 SinewaveDemoTests。
 
 ## 输出契约
 
 必须输出：
-- 新项目目录及已替换的项目名（CMake `project(...)`、README、应用名）。
+- 新项目目录及已替换的项目名（CMake `project(...)` 与 README 中的工程名；示例可执行文件仍名为 SinewaveDemo）。
 - 使用的模板来源：默认 `assets/framework-template/`（Widgets）；使用 `--qml` 时输出 `assets/framework-template-qml/`（QML），并说明其依赖 Qt Qml/Quick 模块。
 - 包含/排除项说明（demo / tests）。
 - 下一步 skill 建议（`$design-mvvm-framework` 等）。

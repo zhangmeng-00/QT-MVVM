@@ -33,7 +33,7 @@ description: "Use when implementing a QML View layer (.qml file) with declarativ
 ## 规则
 
 - QML View 声明/引用自己的 ViewModel：`property BaseViewModel vm: SineViewModel {}`（基类类型声明 + 子类实例化，View 只依赖基类契约，不依赖具体类型）。
-- ViewModel 通过 `AppContext::instance().ConnectObserve(vm)` 注册，可在 `Component.onCompleted` 中完成，也可由 C++ 侧统一注册。
+- 引擎持有 QML 创建的 VM；C++ 在 load 成功后从根对象取出 vm，调用 ctx.ConnectObserve(vm)，退出时 ctx.DisconnectObserve(vm)。独立窗口由 Main.qml 的 ApplicationWindow 承载页面。
 - 使用 QML 声明式绑定（`text: vm.temperature`），**不使用** `Binding::BindProperty`——那是 Widgets 的绑定机制，QML 引擎自带绑定求值。
 - 事件通道用基类虚方法契约：`onClicked: vm.onClicked(SineViewEventIds.startButton)`，虚分派到子类 override；**不用** `vm.start()` 等子类语义方法——基类契约中不存在，View 依赖它就会耦合具体类型。
 - 数据通道用子类 Q_PROPERTY：`text: vm.status`、`points: vm.points`，属性声明在具体 ViewModel 子类。
@@ -102,12 +102,7 @@ Item {
     id: root
     // 基类类型声明 + 子类实例化：View 只依赖 BaseViewModel 虚方法契约，
     // 数据属性（status/statusColor 等）通过 Q_PROPERTY 从子类读取
-    property BaseViewModel vm: SineViewModel {
-        Component.onCompleted: {
-            // 注册到 AppContext（若 C++ 侧未注册）
-            // AppContext.instance().ConnectObserve(this)
-        }
-    }
+    property BaseViewModel vm: SineViewModel {}
 
     Text {
         text: "● " + vm.status

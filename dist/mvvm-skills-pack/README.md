@@ -24,7 +24,6 @@ mvvm-skills-pack/
     codex/
     claude-code/
     opencode/
-    deepseek-harness/
   MANIFEST.md
   README.md
 ```
@@ -101,17 +100,6 @@ powershell -ExecutionPolicy Bypass -File .\install\codex\install.ps1
 .\install\opencode\install.ps1 -Destination "D:\path\to\project\.opencode\skills"
 ```
 
-### DeepSeek Harness
-
-DeepSeek Harness 安装器不猜测全局配置目录，必须显式指定 Harness 的 skills 目录：
-
-```powershell
-.\install\deepseek-harness\install.ps1 `
-    -Destination "D:\path\to\deepseek-harness\skills"
-```
-
-支持与其他安装器一致的 `-CoreOnly`、`-NoGovernance` 和 `-NoCompanions` 参数。安装器只复制标准 `SKILL.md` 目录及其资源，不修改 Harness 配置，也不生成未知的 DeepSeek 专属元数据；目标 Harness 需要能够发现标准 `SKILL.md` 目录。
-
 ## 安装选项
 
 只安装核心 MVVM skills：
@@ -173,7 +161,7 @@ $design-mvvm-framework
 $create-mvvm-project --qml
 ```
 
-QML 变体模板为 `assets/framework-template-qml/`（`QGuiApplication` + `QQmlApplicationEngine`，ViewModel 经 `qmlRegisterType` 暴露，不含 `core/binding/`，日志持久化依赖 Qt Qml / Quick / Sql）。创建完成后再使用：
+QML 模板的 Qt Charts 窗口使用 QApplication、Qt Widgets 与 QQmlApplicationEngine，根窗口在 Main.qml，Logger 可选。创建完成后再使用：
 
 ```text
 $design-mvvm-framework
@@ -290,10 +278,10 @@ $design-taste-frontend
 - `main.cpp` 只做应用壳。
 - 应用 target 内的 `Bootstrap.h/.cpp` 集中装配全局 Model；它不放入 `app/`，不创建 View/ViewModel，也不关闭 `AppContext` 或 Mediator。
 - `main.cpp` 在 Widgets View 创建或 QML 加载前调用 `Bootstrap::InstallAll(ctx)`，在 `app.exec()` 返回后调用 `Bootstrap::Shutdown(ctx)`。
-- Model 由 Bootstrap 通过 `AppContext` 启动和托管；`AppContext::RemoveComponent()` 负责把跨线程组件迁移到调用线程后删除。Shutdown 在组件所属线程按反向顺序关闭资源，再移除组件并清空装配状态，以支持再次安装。
+- Model 由 Bootstrap 通过 `AppContext` 启动和托管；`AppContext::RemoveComponent()` 停止投递，并在组件所属线程执行关闭钩子与析构。Shutdown 在组件所属线程按反向顺序关闭资源，再移除组件并清空装配状态，以支持再次安装。
 - QML 加载失败分支先执行 `Bootstrap::Shutdown(ctx)` 再返回。QML 模板默认不安装 Logger 或日志持久化；需要日志时显式启用 LoggingCore，并由 AppContext 托管和注入 Logger。
 - View 由 `main.cpp` 或父 View 创建。
-- View 在自身构造流程中创建并注册 ViewModel。
+- Widgets 默认创建并接入自己的 VM；借用共享 VM 时由所有者负责接入与注销。QML 引擎持有页面实例化的 VM。
 - ViewModel 不由启动器统一创建。
 - Model 不直接调用 View/ViewModel。
 - ViewModel 不直接调用 Model/View。
@@ -311,25 +299,26 @@ $design-taste-frontend
 - Qt 基础类型（`bool` / `int` / `double` / `QString` / `QColor` / `QByteArray`）→ `QVariantMap` → `QVariantList` → 自定义类型。
 - 自定义类型仅在通用类型无法清晰表达时准入，且必须 `Q_DECLARE_METATYPE`、必要时 `qRegisterMetaType<T>()`，并在消息契约中说明准入理由。
 - 自定义类型发布到 Mediator 前必须注册到 Qt 元对象系统。
-- `BaseModel::SetupSubscriptions()` 只做 `Subscribe(...)` 和 `RegisterHandlers({...})`；handler 映射的 lambda 只转发到私有函数。
+- Model 可以在所属线程创建定时器。订阅与映射使用 `Subscribe(...)` 和 `RegisterHandlers({...})`；handler 映射的 lambda 只转发到私有函数。
 - `BaseViewModel::SetupSubscriptions()` 同样只做 `Subscribe(...)` 和 `RegisterHandlers({...})`；基类通过 Enqueue/Drain 按 tag 分发，派生类不重写 `ObserveData`。
 
-## 发布建议
+## 生成与验证
 
-发布到 GitHub 时，建议仓库根目录直接使用本目录内容：
+从包根目录运行（第二个工程使用同一脚本，加 `--qml` 并换一个空目录）。Windows Qt 5.15.2 Qt Charts 示例同时需要 Widgets；QML 还需要 Quick、Quick Controls 2 和 QtCharts 的 QML 导入。将所选 Qt 的 bin 加入当前进程 PATH。
 
-```text
-README.md
-MANIFEST.md
-install/
-skills/
+```powershell
+python skills/core/create-mvvm-project/scripts/create_project.py --name Wave --target ./Wave --include-demo --include-tests
+cmake -S Wave -B Wave-build -G "Visual Studio 16 2019" -A x64 "-DCMAKE_PREFIX_PATH=C:/Qt/5.15.2/msvc2019_64" -DMEDIATOR_BUILD_TESTS=ON
+cmake --build Wave-build --config Debug
+ctest --test-dir Wave-build -C Debug --output-on-failure
+./Wave-build/demo/sinewave/Debug/SinewaveDemo.exe
 ```
 
-推荐在 release 中附带压缩包：
+窗口中点击启动，观察状态和正弦曲线，再点击停止。维护模板时，在框架仓运行 scripts/verify_template_sync.py 核对两套 core/app；运行 scripts/verify_skill_templates.py --strict 检查文档片段，再从待分发目录重新生成两个工程验收。
 
-```text
-dist/mvvm-skills-pack.zip
-```
+## 分发校验
+
+框架仓库随提交提供 dist/mvvm-skills-pack.zip。解压后根目录含 README.md、MANIFEST.md、install 和 skills。在独立分发仓下载相同版本时，可从固定提交页面下载源码 ZIP；进入其外层目录后使用同一安装命令。复核两个仓库时，以框架提交的 dist/mvvm-skills-pack tree 对比独立提交根 tree。
 
 ## 兼容性说明
 

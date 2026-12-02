@@ -9,7 +9,7 @@
 - `MediatorBinding`：可选的 Widgets 属性绑定。
 - `MediatorLoggingCore`：可选的 Logger 与 LogEntry，只依赖 Qt Core 和 MediatorCore。
 - `MediatorLoggingUi`：可选的日志持久化和 Widgets 列表界面，依赖 Qt Sql、MediatorBinding 和 MediatorLoggingCore。
-- `MediatorQml`：可选的 QML 注册与受限消息桥。
+- QML 注册与受限消息桥随 --qml 变体分发。
 
 日志不属于标准框架基础。启用后，Logger 由 AppContext 管理并显式注入使用者；不要使用 Logger 单例或日志宏。
 
@@ -30,20 +30,20 @@ ObserveData -> Enqueue -> Drain -> RegisterHandler(s) -> private handler
 - `MEDIATOR_ENABLE_BINDING`：启用 Widgets 属性绑定。
 - `MEDIATOR_ENABLE_LOGGING_CORE`：启用无界面的日志核心。
 - `MEDIATOR_ENABLE_LOGGING_UI`：启用日志持久化和 Widgets UI，并自动要求日志核心与 Binding。
-- `MEDIATOR_ENABLE_QML`：启用 QML 扩展。
+- `MEDIATOR_ENABLE_QML`：本 Widgets 模板未分发 core/qml，保持 OFF。
 
 ## 应用装配
 
 应用层 Bootstrap 通过 `AppContext::AddComponent<T>()` 按依赖顺序安装全局 Model 和可选服务。ViewModel 由对应 View 创建，不放入 Bootstrap。
 
-关闭时，Bootstrap 在组件所属线程内先调用其 `shutdown()`，再按安装的反向顺序调用 `AppContext::RemoveComponent()`，并清空装配状态。QML 加载等启动步骤失败时也必须执行同样的关闭流程。
+Bootstrap 逆序调用 RemoveComponent(component, beforeDestroy)，关闭钩子在组件所属线程执行；成功后清空装配状态。
 
 ## 快速构建
 
 ```bash
 cmake -S . -B build -DMEDIATOR_BUILD_DEMOS=ON -DMEDIATOR_BUILD_TESTS=ON
-cmake --build build
-ctest --test-dir build --output-on-failure
+cmake --build build --config Debug
+ctest --test-dir build -C Debug --output-on-failure
 ```
 
 日志核心示例：

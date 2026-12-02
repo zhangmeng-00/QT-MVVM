@@ -79,13 +79,13 @@ description: "Use when auditing and refactoring an existing Qt/C++ project into 
 ### 阶段划分
 
 1. **建立 QML 基础设施**：
-   - CMake 目标加入 `Qt5::Qml` / `Qt5::Quick`（或 Qt6 对应模块），打开 `MEDIATOR_ENABLE_QML` 选项，引入 `core/qml` 的 MediatorQml 库。
+   - CMake 的 QQuickWidget 宿主链接 `Qt5::QuickWidgets`、`Qt5::Qml` 与 `Qt5::Quick`（使用 Qt Charts 的页面还需 Charts），打开 `MEDIATOR_ENABLE_QML` 选项，引入 `core/qml` 的 MediatorQml 库。
    - 对要暴露给 QML 的 ViewModel 使用 `MEDIATOR_REGISTER_QML_VIEWMODEL(ClassName, Uri, Major, Minor, QmlName)` 宏注册为 QML 类型。
 
 2. **选一个页面做试点**：
    - 复用现有 ViewModel，只补上 QML 类型注册。
    - 调用 `write-qml-view` 编写 `XxxView.qml`，调用 `design-qml-binding` 选择绑定模式（声明式属性绑定 / Connections / QML 内绑定），调用 `write-qml-style` 处理 QML 样式。
-   - 在现有 QMainWindow 中放一个 `QQuickWidget`，`setSource()` 指向该 QML 文件。ViewModel 经 `MEDIATOR_REGISTER_QML_VIEWMODEL` 注册为 QML 类型后，在 QML 文件内用 `property XxxViewModel vm: XxxViewModel {}` 声明式实例化；**不要**用 `rootContext()->setContextProperty()` 注入 ViewModel——它只适用于全局单例服务（如 AppContext），且会被 QML 文件内的属性声明遮蔽，导致注入不生效。
+   - 在 QMainWindow 中放置 QQuickWidget，setSource() 加载以 Item 为根的页面。若两种 View 共享 VM，参照框架 demo/sinewave/main_dual.cpp：由组合入口 AddComponent 一次，Widgets 借用同一指针，页面加载后用 rootObject()->setProperty("vm", ...) 注入，验证指针一致。两个 View 销毁后由所有者 RemoveComponent。独立 QML 窗口则由页面实例化 VM。
 
 3. **验证行为一致性**：对同一个 ViewModel，对比 Widgets 版页面与 QML 版页面的行为，确认消息收发、状态显示、交互结果一致后再推广。
 

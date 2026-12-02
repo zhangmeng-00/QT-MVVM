@@ -76,3 +76,7 @@ ctest --test-dir build/vs2019-x86 -C Debug --output-on-failure
 ```
 
 第一次接入请按[中文使用说明](docs/使用说明.md)运行正弦波 Widgets 示例，再用安装包构建独立程序。内部模块和依赖关系见 [框架架构说明](docs/framework-architecture.md)。
+
+## 配套技能包
+
+[下载本版本的技能包 ZIP](dist/mvvm-skills-pack.zip) · [安装、生成工程与测试命令](dist/mvvm-skills-pack/README.md)

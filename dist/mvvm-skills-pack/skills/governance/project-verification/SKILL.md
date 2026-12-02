@@ -24,6 +24,7 @@ description: "Use when a feature, bug fix, refactor stage, commit, or completion
 - **虚分派验证**：View 事件是否经 `BaseViewModel*` / QML `BaseViewModel` 属性调用虚方法，能否虚分派到具体 ViewModel 子类 override（Widgets 用基类指针调用，QML 用元对象调用）。
 - **EventIds 裸字符串扫描**：`.cpp` / `.qml` 中是否散落裸 senderId 字面量（应全部引用 EventIds 契约常量）；senderId 改名是否同步 View 与 override 并加测试。
 - **模板同步**：`create-mvvm-project` 的 `framework-template/` 与 `framework-template-qml/` 两变体的 EventIds / 虚方法契约是否与本次修改保持一致。
+- **两种生成模板**：变更生成器时分别生成 Widgets 和 QML 工程。在包含 demo/tests 的配置中运行 CTest，并启动实际窗口操作一次按钮、观察状态或点列；只带 tests 的配置应仍可独立构建。
 - **生命周期验证**：全局组件是否在所属线程关闭资源、按反向顺序经 `RemoveComponent` 销毁，`QPointer` 是否变空，以及 `Shutdown` 后能否再次 `InstallAll`。
 - **QML 路径**：本次修改涉及 QML 文件或 QML 模板时，必须执行 QML 相关构建（`MEDIATOR_ENABLE_QML=ON`）与必要测试，验证声明式绑定、`qmlRegisterType` 注册和 QML 单例可用。
 
