@@ -78,11 +78,10 @@ private:
 
     // 滑动窗口缓冲区
     QList<QPair<double, double>> m_buffer;
-    static const int MAX_BUFFER_SIZE = 500;
 
     // 参数镜像
     double m_amplitude = 1.0;
-    double m_frequency = 100.0;
+    double m_frequency = 1.0;
     double m_phase     = 0.0;
     int    m_sampleCount = 100;
 

@@ -46,14 +46,12 @@ private:
     void handleFrequencyCommand(const QVariant& value);
     void handleAmplitudeCommand(const QVariant& value);
     void handlePhaseCommand(const QVariant& value);
-    void handleSampleCountCommand(const QVariant& value);
 
     // 成员变量
-    double m_frequency   = 100.0;  // Hz
+    double m_frequency   = 1.0;  // Hz
     double m_amplitude   = 1.0;
     double m_phase       = 0.0;    // degrees
-    int    m_sampleCount = 100;
-    int    m_intervalMs  = 200;     // ~60 fps
+    int    m_intervalMs  = 50;      // 20 Hz 采样，默认 1 Hz 波形每周期 20 点
     bool   m_running     = false;
     bool   m_paused      = false;
     double m_currentT    = 0.0;    // seconds

@@ -1,6 +1,6 @@
 # MediatorMVAQt QML Template
 
-这是 MediatorMVAQt 的 Qt Quick/QML 项目模板。应用壳使用 `QGuiApplication` 和 `QQmlApplicationEngine`，ViewModel 通过运行时类型注册暴露给 QML。
+这是 MediatorMVAQt 的 Qt Quick/QML 项目模板。Qt Charts 示例窗口使用 `QApplication` 和 `QQmlApplicationEngine`，ViewModel 通过运行时类型注册暴露给 QML。
 
 ## 默认边界
 

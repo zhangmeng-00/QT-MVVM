@@ -275,3 +275,24 @@ if(Python3_Interpreter_FOUND)
 endif()
 
 
+
+# 以 Qt 的通用插件入口驱动原始可执行文件；插件只构建于测试配置。
+if(TARGET SinewaveDualDemo)
+    find_package(Qt5 REQUIRED COMPONENTS Charts QuickWidgets)
+    add_library(SineUiProbe MODULE sine-ui/SineUiProbe.cpp)
+    target_link_libraries(SineUiProbe PRIVATE Qt5::Test Qt5::QuickWidgets Qt5::Charts)
+    set_target_properties(SineUiProbe PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/plugins/$<CONFIG>/generic")
+    foreach(pair "widgets,SinewaveDemo" "qml,SinewaveQmlDemo" "dual,SinewaveDualDemo")
+        string(REPLACE "," ";" parts "${pair}")
+        list(GET parts 0 mode)
+        list(GET parts 1 target)
+        add_test(NAME SineUi-${mode} COMMAND ${CMAKE_COMMAND} -E env
+            "PATH=${_test_path}"
+            "QT_PLUGIN_PATH=$<TARGET_FILE_DIR:SineUiProbe>/.."
+            "QT_QUICK_BACKEND=software"
+            "QT_FORCE_STDERR_LOGGING=1"
+            $<TARGET_FILE:${target}> -platform offscreen -plugin sineuitest:${mode})
+        set_tests_properties(SineUi-${mode} PROPERTIES TIMEOUT 30 LABELS functional)
+    endforeach()
+endif()

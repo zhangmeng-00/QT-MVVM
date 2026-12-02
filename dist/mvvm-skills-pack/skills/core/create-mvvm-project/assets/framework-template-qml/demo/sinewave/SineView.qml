@@ -24,10 +24,8 @@ import MyFramework.Qml 1.0
  *     SineViewModel，QML 经属性名通过元对象系统访问；
  *   - `property BaseViewModel vm: SineViewModel {}` 使 View 只依赖基类契约。
  */
-ApplicationWindow {
+Item {
     id: root
-    visible: true
-    title: qsTr("Sine Wave Demo (QML)")
     width: 1000
     height: 700
 
@@ -61,9 +59,9 @@ ApplicationWindow {
         RowLayout {
             spacing: 6
             // 事件通道：调用基类虚方法 onClicked，senderId 取单例常量
-            Button { text: qsTr("启动"); onClicked: root.vm.onClicked(SineViewEventIds.startButton) }
-            Button { text: qsTr("暂停"); onClicked: root.vm.onClicked(SineViewEventIds.pauseButton) }
-            Button { text: qsTr("停止"); onClicked: root.vm.onClicked(SineViewEventIds.stopButton) }
+            Button { objectName: "startButton"; text: qsTr("启动"); onClicked: root.vm.onClicked(SineViewEventIds.startButton) }
+            Button { objectName: "pauseButton"; text: root.vm.status === "paused" ? qsTr("继续") : qsTr("暂停"); onClicked: root.vm.onClicked(SineViewEventIds.pauseButton) }
+            Button { objectName: "stopButton"; text: qsTr("停止"); onClicked: root.vm.onClicked(SineViewEventIds.stopButton) }
             Item { Layout.fillWidth: true }
             Rectangle {
                 width: 12
@@ -73,6 +71,7 @@ ApplicationWindow {
                 Layout.alignment: Qt.AlignVCenter
             }
             Label {
+                objectName: "statusLabel"
                 text: root.vm.status
                 font.bold: true
             }
@@ -123,41 +122,46 @@ ApplicationWindow {
                     anchors.margins: 4
                     spacing: 8
 
-                    Label { text: qsTr("频率 (Hz):") }
+                    Label { text: qsTr("频率 (Hz): %1").arg(root.vm.frequency) }
                     Slider {
                         id: freqSlider
                         from: 1
                         to: 1000
-                        value: 100
+                        stepSize: 1
+                        value: root.vm.frequency
                         // 事件通道：调用基类虚方法 onValueChangedDouble，
                         // senderId 取单例常量（对应 SineViewModel::FrequencySlider）
                         onMoved: root.vm.onValueChangedDouble(value, SineViewEventIds.frequencySlider)
                     }
 
-                    Label { text: qsTr("幅值:") }
+                    Label { text: qsTr("幅值: %1").arg(root.vm.amplitude) }
                     Slider {
                         id: ampSlider
                         from: 0
                         to: 100
-                        value: 10      // /10 = 1.0
+                        stepSize: 1
+                        value: root.vm.amplitude * 10
                         onMoved: root.vm.onValueChangedDouble(value / 10.0, SineViewEventIds.amplitudeSlider)
                     }
 
-                    Label { text: qsTr("相位 (度):") }
+                    Label { text: qsTr("相位 (度): %1").arg(root.vm.phase) }
                     Slider {
                         id: phaseSlider
                         from: 0
                         to: 360
-                        value: 0
+                        stepSize: 1
+                        value: root.vm.phase
                         onMoved: root.vm.onValueChangedDouble(value, SineViewEventIds.phaseSlider)
                     }
 
-                    Label { text: qsTr("采样点数:") }
+                    Label { text: qsTr("显示缓冲点数: %1").arg(root.vm.sampleCount) }
                     Slider {
                         id: sampleSlider
+                        objectName: "sampleSlider"
+                        stepSize: 1
                         from: 10
                         to: 500
-                        value: 100
+                        value: root.vm.sampleCount
                         onMoved: root.vm.onValueChanged(value, SineViewEventIds.sampleCountSlider)
                     }
 
@@ -166,11 +170,6 @@ ApplicationWindow {
             }
         }
 
-        // ===== 底部提示 =====
-        Label {
-            text: qsTr("QML 声明式绑定（无 C++ Binding 库）；VM 只读数据经 Mediator 分发")
-            color: "#909090"
-        }
     }
 
     // ===== VM 信号 → 刷新 View =====

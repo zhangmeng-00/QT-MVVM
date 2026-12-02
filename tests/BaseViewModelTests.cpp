@@ -4,6 +4,7 @@
 #include "BaseViewModel.h"
 #include "SineViewModel.h"
 #include "SineViewEventIds.h"
+#include "app/Tags.h"
 
 /*
  * 本测试验证 View 与 ViewModel 的解耦契约：
@@ -166,6 +167,22 @@ private slots:
         QCOMPARE(publishSpy.count(), 1);
         QCOMPARE(publishSpy.at(0).at(0).toString(), QStringLiteral("sine/cmd/start"));
         QCOMPARE(publishSpy.at(0).at(1).toBool(), true);
+    }
+
+    /* 兼容历史事件、直接属性写入与旧消息，三条路径约束同一份显示容量。 */
+    void sineBufferCapacityAcceptsLegacyInputs()
+    {
+        SineViewModel vm;
+        BaseViewModel& events = vm;
+        static_cast<Observe&>(vm).SetupSubscriptions();
+        QSignalSpy sent(&vm, &Observe::RequestPublish);
+        events.onValueChanged(17, SineViewEventIds::SampleCountSlider);
+        QCOMPARE(vm.sampleCount(), 17);
+        QCOMPARE(sent.takeFirst(), QVariantList({SineTags::SampleCount, 17}));
+        QVERIFY(vm.setProperty("sampleCount", 999));
+        QCOMPARE(vm.sampleCount(), 500);
+        vm.OnDataReceived(QStringLiteral("sine/cmd/sampleCount"), 1);
+        QTRY_COMPARE(vm.sampleCount(), 10);
     }
 
     void queuedDataRunsOnViewModelThread()

@@ -2,6 +2,7 @@
 #include "SineViewEventIds.h"
 
 #include "AlwaysPolicy.h"
+#include "app/Tags.h"
 
 #include <QVariantMap>
 #include <QDebug>
@@ -45,32 +46,41 @@ void SineViewModel::setPhase(double val)
 
 void SineViewModel::setSampleCount(int val)
 {
+    val = qBound(10, val, 500);
     if (m_sampleCount == val) {
         return;
     }
-    m_sampleCount = qMax(10, qMin(500, val));
+    m_sampleCount = val;
+    // 缩短缓冲时立即刷新，包括已暂停和已停止的界面。
+    if (m_buffer.size() > val) {
+        m_buffer.erase(m_buffer.begin(), m_buffer.end() - val);
+        emit pointsChanged();
+    }
     emit sampleCountChanged();
 }
 
 void SineViewModel::publishDefaults()
 {
-    Publish("sine/cmd/frequency", QVariant(m_frequency));
-    Publish("sine/cmd/amplitude", QVariant(m_amplitude));
-    Publish("sine/cmd/phase", QVariant(m_phase));
-    Publish("sine/cmd/sampleCount", QVariant(m_sampleCount));
+    Publish(SineTags::Frequency, QVariant(m_frequency));
+    Publish(SineTags::Amplitude, QVariant(m_amplitude));
+    Publish(SineTags::Phase, QVariant(m_phase));
+    Publish(SineTags::SampleCount, QVariant(m_sampleCount));
 }
 
 void SineViewModel::SetupSubscriptions()
 {
-    Subscribe("sine/point", QVariant::fromValue(QVariantMap()),
+    // 兼容直接发布旧点数命令的调用方。显示容量仅由 VM 持有。
+    Subscribe(SineTags::SampleCount, QVariant(100), std::make_shared<AlwaysPolicy>());
+    Subscribe(SineTags::Point, QVariant::fromValue(QVariantMap()),
               std::make_shared<AlwaysPolicy>());
-    Subscribe("sine/status", QVariant("stopped"),
+    Subscribe(SineTags::Status, QVariant("stopped"),
               std::make_shared<AlwaysPolicy>(true)); // sticky：晚订阅立即得到当前状态
 
     RegisterHandlers({
-        {QStringLiteral("sine/point"),
+        {SineTags::SampleCount, [this](const QVariant& v) { setSampleCount(v.toInt()); }},
+        {SineTags::Point,
          [this](const QVariant& value) { handlePoint(value); }},
-        {QStringLiteral("sine/status"),
+        {SineTags::Status,
          [this](const QVariant& value) { handleStatus(value); }},
     });
 }
@@ -85,8 +95,12 @@ void SineViewModel::handlePoint(const QVariant& value)
     double t = point["t"].toDouble();
     double y = point["y"].toDouble();
 
+    // 停止后重启会从 t=0 采样，清掉上一段曲线以免折返。
+    if (!m_buffer.isEmpty() && t <= m_buffer.last().first) {
+        m_buffer.clear();
+    }
     m_buffer.append({t, y});
-    while (m_buffer.size() > MAX_BUFFER_SIZE) {
+    while (m_buffer.size() > m_sampleCount) {
         m_buffer.removeFirst();
     }
 
@@ -124,11 +138,11 @@ void SineViewModel::updateStatus(const QString& newStatus)
 void SineViewModel::onClicked(const QString& senderId)
 {
     if (senderId == SineViewEventIds::StartButton) {
-        Publish("sine/cmd/start", QVariant(true));
+        Publish(SineTags::Start, QVariant(true));
     } else if (senderId == SineViewEventIds::PauseButton) {
-        Publish("sine/cmd/pause", QVariant(true));
+        Publish(SineTags::Pause, QVariant(true));
     } else if (senderId == SineViewEventIds::StopButton) {
-        Publish("sine/cmd/stop", QVariant(true));
+        Publish(SineTags::Stop, QVariant(true));
     }
 }
 
@@ -136,21 +150,22 @@ void SineViewModel::onValueChangedDouble(double value, const QString& senderId)
 {
     if (senderId == SineViewEventIds::FrequencySlider) {
         setFrequency(value);
-        Publish("sine/cmd/frequency", QVariant(value));
+        Publish(SineTags::Frequency, QVariant(value));
     } else if (senderId == SineViewEventIds::AmplitudeSlider) {
         setAmplitude(value);
-        Publish("sine/cmd/amplitude", QVariant(value));
+        Publish(SineTags::Amplitude, QVariant(value));
     } else if (senderId == SineViewEventIds::PhaseSlider) {
         setPhase(value);
-        Publish("sine/cmd/phase", QVariant(value));
+        Publish(SineTags::Phase, QVariant(value));
     }
 }
 
 void SineViewModel::onValueChanged(int value, const QString& senderId)
 {
     if (senderId == SineViewEventIds::SampleCountSlider) {
+        // 保留旧事件接口的同步属性回显，消息也供已有订阅方使用。
         setSampleCount(value);
-        Publish("sine/cmd/sampleCount", QVariant(value));
+        Publish(SineTags::SampleCount, QVariant(value));
     }
 }
 
