@@ -92,6 +92,8 @@ public:
 
     /* 退订指定 tag：移除回调并取消 Mediator 订阅 */
     Q_INVOKABLE void unsubscribe(const QString& tag);
+    /* 精确退订样板值对应的 QVariant 类型，保留同标签的其他回调。 */
+    Q_INVOKABLE void unsubscribeType(const QString& tag, const QVariant& expectedValue);
 
     /*
      * connectToAppContext
@@ -121,6 +123,6 @@ private:
 private:
     QQmlEngine* m_engine = nullptr;      // 归属引擎（QVariant→JS 转换）
     QStringList m_allowedPrefixes;       // 白名单前缀（前缀匹配）
-    QMap<QString, QJSValue> m_callbacks; // tag → QML 回调（仅引擎线程访问）
+    QMap<QString, QMap<int, QJSValue>> m_callbacks; // 标签和元类型共同确定回调
     QString m_lastValue;                 // 最近一次收到的值（sticky 便利）
 };

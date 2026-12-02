@@ -77,7 +77,7 @@ QJSValue QmlMediatorBridge::subscribe(const QString& tag,
 
     // 先存回调再发订阅请求：保证 Mediator 回投消息时回调已就位。
     // m_callbacks 只在引擎线程访问（subscribe 由 QML 调用，天然在引擎线程）。
-    m_callbacks[tag] = callback;
+    m_callbacks[tag][expectedValue.userType()] = callback;
 
     // AlwaysPolicy：每次发布都通知（简单、可预期）
     Subscribe(tag, expectedValue, std::make_shared<AlwaysPolicy>());
@@ -90,6 +90,15 @@ void QmlMediatorBridge::unsubscribe(const QString& tag)
         return; // 未订阅该 tag，忽略
     }
     Unsubscribe(tag);
+}
+
+/* 同时更新本地回调表和 Core 类型订阅。最后一种类型移除后释放标签项。 */
+void QmlMediatorBridge::unsubscribeType(const QString& tag, const QVariant& expectedValue)
+{
+    auto it = m_callbacks.find(tag);
+    if (it == m_callbacks.end() || !it->remove(expectedValue.userType())) return;
+    if (it->isEmpty()) m_callbacks.erase(it);
+    Unsubscribe(tag, expectedValue);
 }
 
 void QmlMediatorBridge::connectToAppContext()
@@ -117,7 +126,7 @@ void QmlMediatorBridge::ObserveData(const QString& tag, const QVariant& value)
     // 先拷贝再调用：JS 回调内部可能对本桥退订/重新订阅，导致 m_callbacks
     // 被修改（迭代器失效），持副本可避免访问已析构的 QJSValue。
     // （Qt5 的 QJSValue::call 为非 const 成员，故不可加 const）
-    QJSValue callback = it.value();
+    QJSValue callback = it->value(value.userType());
     if (!callback.isCallable()) {
         return;
     }

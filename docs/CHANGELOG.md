@@ -1,5 +1,9 @@
 # 修改日志
 
+## 2026-12-02 · CHG-20261202-002 QML 桥的消息类型与退订
+
+QmlMediatorBridge 以标签和 QVariant 元类型定位 JS 回调。新增按样板值退订，保留整组退订及原生 Subscribe 的 messageReceived 通知。QmlMediatorBridgeTests.exe 使用离屏 Qt 平台，13 项通过、零跳过。
+
 ## 2026-12-02 · CHG-20261202-002 可选日志重装
 
 LogModel 在对象线程创建实例专属 SQLite 连接，在关闭时先释放句柄再移除连接。真实 Logger 在两次安装后分别写入 first、second；另一活动实例继续写入 independent。独立读连接按行号查到三条记录，每次移除后的进程连接集合与预期一致。

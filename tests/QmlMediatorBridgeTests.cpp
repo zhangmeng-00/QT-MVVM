@@ -7,6 +7,7 @@
 #include "QmlMediatorBridge.h"
 #include "Mediator.h"
 #include "Observe.h"
+#include "AlwaysPolicy.h"
 #include "AppContext.h"
 
 /*
@@ -68,6 +69,51 @@ class QmlMediatorBridgeTests : public QObject {
     Q_OBJECT
 
 private slots:
+    /* 原生 Observe::Subscribe 调用者无需注册 JS，也应收到桥的通用通知。 */
+    void nativeSubscriptionKeepsMessageSignal()
+    {
+        QQmlEngine engine;
+        Mediator mediator;
+        QmlMediatorBridge bridge(&engine);
+        mediator.ConnectObserve(&bridge);
+        QSignalSpy spy(&bridge, &QmlMediatorBridge::messageReceived);
+        bridge.Subscribe("sys/native", 0, std::make_shared<AlwaysPolicy>());
+        bridge.Publish("sys/native", 1);
+        QTRY_COMPARE(spy.size(), 1);
+    }
+
+    /* 通过公共桥与 Core 发布，分别验证独立回调、按类型退订、整组退订。 */
+    void sameTagRoutesAndUnsubscribesByType()
+    {
+        QQmlEngine engine;
+        Mediator mediator;
+        QmlMediatorBridge bridge(&engine);
+        TestPublisher publisher;
+        mediator.ConnectObserve(&bridge);
+        mediator.ConnectObserve(&publisher);
+        const QString tag = "sys/typed";
+        engine.evaluate("var events = []");
+        QVERIFY(bridge.subscribe(tag, 0, engine.evaluate("(function(t,v){events.push('i'+v)})")).toBool());
+        QVERIFY(bridge.subscribe(tag, QString(), engine.evaluate("(function(t,v){events.push('s'+v)})")).toBool());
+        publisher.Publish(tag, 1);
+        publisher.Publish(tag, QStringLiteral("a"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+        QCoreApplication::sendPostedEvents(&bridge, QEvent::MetaCall);
+        QCOMPARE(engine.evaluate("events.join(',')").toString(), QStringLiteral("i1,sa"));
+        publisher.Publish(tag, 2);
+        bridge.unsubscribeType(tag, 0);
+        publisher.Publish(tag, 3);
+        publisher.Publish(tag, QStringLiteral("b"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+        QCoreApplication::sendPostedEvents(&bridge, QEvent::MetaCall);
+        QCOMPARE(engine.evaluate("events.join(',')").toString(), QStringLiteral("i1,sa,sb"));
+        bridge.unsubscribe(tag);
+        publisher.Publish(tag, QStringLiteral("c"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+        QCoreApplication::sendPostedEvents(&bridge, QEvent::MetaCall);
+        QCOMPARE(engine.evaluate("events.join(',')").toString(), QStringLiteral("i1,sa,sb"));
+    }
+
     /*
      * 系统 tag：subscribe 后由独立发布者 Publish，QML callback 应收到正确值。
      */
